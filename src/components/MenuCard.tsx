@@ -1,50 +1,59 @@
 import type { Menu } from '../lib/types';
 import { rupiah } from '../lib/format';
 
-export function MenuCard({ menu, inCart, onAdd }: { menu: Menu; inCart: number; onAdd: () => void }) {
-  const out = !menu.is_available;
+const FALLBACK_IMAGE = '/default-menu.svg';
+
+type MenuCardProps = { menu: Menu; inCart: number; onAdd: () => void };
+
+export function MenuCard({ menu, inCart, onAdd }: MenuCardProps) {
+  const isOutOfStock = !menu.is_available;
   return (
     <article
       data-testid="menu-card"
-      className="flex gap-3 rounded-2xl bg-surface-container-lowest p-3 shadow-sm sm:flex-col"
+      className="relative flex gap-3 overflow-hidden rounded-2xl bg-surface-container-lowest p-3 shadow-[0_4px_16px_-2px_rgba(232,89,12,0.06)] transition active:scale-[0.99] sm:flex-col"
     >
-      <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-surface-container-low sm:h-40 sm:w-full">
-        {menu.image_url && (
-          <img
-            src={menu.image_url}
-            alt={menu.name}
-            loading="lazy"
-            className={`h-full w-full object-cover ${out ? 'grayscale' : ''}`}
-          />
-        )}
-        {out && (
-          <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-xs font-bold text-white">
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 sm:order-2">
+        <div>
+          {menu.category && (
+            <span className="mb-1 inline-flex rounded-full bg-primary-fixed px-2 py-0.5 text-[11px] font-bold text-on-primary-fixed">
+              {menu.category.name}
+            </span>
+          )}
+          <h3 className="font-headline text-base font-bold leading-tight">{menu.name}</h3>
+          {!isOutOfStock && menu.stock_remaining <= 5 && (
+            <p className="mt-0.5 text-xs font-semibold text-error">Sisa {menu.stock_remaining}</p>
+          )}
+        </div>
+        <span className="font-headline text-[15px] font-bold">{rupiah(menu.price)}</span>
+      </div>
+
+      <div className="relative h-24 w-24 shrink-0 self-center overflow-hidden rounded-xl bg-surface-container-low sm:order-1 sm:h-40 sm:w-full">
+        <img
+          src={menu.image_url || FALLBACK_IMAGE}
+          alt={menu.name}
+          loading="lazy"
+          onError={(errorEvent) => {
+            if (!errorEvent.currentTarget.src.endsWith(FALLBACK_IMAGE)) {
+              errorEvent.currentTarget.src = FALLBACK_IMAGE;
+            }
+          }}
+          className={`h-full w-full object-cover ${isOutOfStock ? 'grayscale' : ''}`}
+        />
+        {isOutOfStock && (
+          <span className="absolute inset-0 flex items-center justify-center bg-inverse-surface/60 text-xs font-bold uppercase tracking-wide text-white">
             Habis
           </span>
         )}
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
-        <div>
-          <h3 className="font-headline text-sm font-bold leading-tight">{menu.name}</h3>
-          <p className="mt-0.5 text-xs text-on-surface-variant">
-            {menu.category?.name}
-            {!out && menu.stock_remaining <= 5 && (
-              <span className="ml-1.5 font-semibold text-error">Sisa {menu.stock_remaining}</span>
-            )}
-          </p>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-headline text-[15px] font-bold">{rupiah(menu.price)}</span>
+        {!isOutOfStock && (
           <button
-            disabled={out}
             onClick={onAdd}
             aria-label={`Tambah ${menu.name}`}
-            className="flex h-9 items-center gap-1 rounded-xl bg-primary px-3 text-xs font-bold text-on-primary active:scale-95 disabled:bg-surface-container-high disabled:text-outline"
+            className="absolute bottom-1 right-1 flex items-center gap-0.5 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-on-primary shadow-md hover:bg-primary-container active:scale-90"
           >
-            <span className="icon" style={{ fontSize: 18 }}>add</span>
+            <span className="icon" style={{ fontSize: 14 }}>add</span>
             {inCart > 0 ? inCart : 'Tambah'}
           </button>
-        </div>
+        )}
       </div>
     </article>
   );

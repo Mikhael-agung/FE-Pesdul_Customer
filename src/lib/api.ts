@@ -31,9 +31,16 @@ export type ApiError = {
   errors?: Record<string, string[]>;
 };
 
-export function parseError(e: unknown): ApiError {
-  if (axios.isAxiosError(e) && e.response?.data?.message) {
-    return e.response.data as ApiError;
+export function parseError(error: unknown): ApiError {
+  if (axios.isAxiosError(error) && error.response?.data?.message) {
+    return error.response.data as ApiError;
+  }
+  if (axios.isAxiosError(error)) {
+    const requestedUrl = `${error.config?.baseURL ?? ''}${error.config?.url ?? ''}`;
+    const statusText = error.response?.status ?? '-';
+    return {
+      message: `Tidak bisa terhubung ke server. [DEBUG ${error.code} | status ${statusText} | ${requestedUrl}]`,
+    };
   }
   return { message: 'Tidak bisa terhubung ke server.' };
 }

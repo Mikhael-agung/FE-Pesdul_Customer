@@ -11,5 +11,8 @@ export default defineConfig({
     allowedHosts: [
       'wj38f7bk-4173.asse.devtunnels.ms'
     ],
+    proxy:  {
+      '/api': { target: 'http://localhost:8000', changeOrigin: true },
+    },
   },
 });

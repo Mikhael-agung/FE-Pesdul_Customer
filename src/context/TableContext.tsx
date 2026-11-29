@@ -8,6 +8,7 @@ const OUTLET_NAMES: Record<string, string> = {
 };
 const STORAGE_KEY = 'pesduls_table';
 
+
 type TableInfo = { outlet: string; meja: string };
 
 const TableContext = createContext<TableInfo>(null!);

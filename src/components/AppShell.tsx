@@ -24,7 +24,7 @@ export function AppShell() {
   const { outlet, meja } = useTable();
   const { user, logout } = useAuth();
   return (
-    <div className="min-h-dvh pb-20 md:pb-0">
+    <div className="min-h-dvh pb-20 lg:pb-0">
       <header className="sticky top-0 z-30 bg-surface/90 shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4">
           <Link to="/" className="flex items-center gap-2">
@@ -46,7 +46,7 @@ export function AppShell() {
               </span>
             </span>
           </div>
-          <nav className="hidden items-center gap-1 md:flex">
+          <nav className="hidden items-center gap-1 lg:flex">
             {items.map((i) => (
               <NavLink
                 key={i.to}
@@ -84,7 +84,7 @@ export function AppShell() {
         <Outlet />
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex rounded-t-[20px] bg-surface-container-lowest/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(162,58,0,0.06)] backdrop-blur-xl md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex rounded-t-[20px] bg-surface-container-lowest/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(162,58,0,0.06)] backdrop-blur-xl md:inset-x-auto md:bottom-4 md:left-1/2 md:w-[420px] md:-translate-x-1/2 md:rounded-full md:pb-0 md:shadow-[0_8px_24px_rgba(162,58,0,0.18)] lg:hidden">
         {items.map((i) => (
           <NavLink
             key={i.to}

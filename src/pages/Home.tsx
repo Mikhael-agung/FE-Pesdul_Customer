@@ -108,7 +108,7 @@ export default function Home() {
       {count > 0 && (
         <Link
           to="/cart"
-          className="animate-slide-up fixed inset-x-4 bottom-20 z-20 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-primary p-3 pl-4 text-on-primary shadow-[0_8px_24px_rgba(162,58,0,0.35)] transition-transform active:scale-[0.98] md:bottom-6"
+          className="animate-slide-up fixed inset-x-4 bottom-20 z-20 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-primary p-3 pl-4 text-on-primary shadow-[0_8px_24px_rgba(162,58,0,0.35)] transition-transform active:scale-[0.98] md:bottom-24 lg:bottom-6"
         >
           <span className="flex min-w-0 items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20">

@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useCart } from '../cart/CartContext';
+import { useTable } from '../context/TableContext';
 
 const items = [
   { to: '/', icon: 'restaurant_menu', label: 'Menu', end: true },
@@ -19,6 +20,7 @@ function CartBadge() {
 }
 
 export function AppShell() {
+  const { outlet, meja } = useTable();
   const { user, logout } = useAuth();
   return (
     <div className="min-h-dvh pb-20 md:pb-0">
@@ -26,8 +28,13 @@ export function AppShell() {
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4">
           <Link to="/" className="flex items-center gap-2">
             <img src="/logo-icon.svg" alt="" className="h-8 w-8" />
-            <span className="font-headline text-base font-extrabold tracking-tight text-primary">PESDUL'S</span>
+            <span className="hidden font-headline text-base font-extrabold tracking-tight text-primary sm:inline">PESDUL'S</span>
           </Link>
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs md:flex-none">
+            <span className="icon text-primary" style={{ fontSize: 14 }}>qr_code_scanner</span>
+            <span className="truncate font-semibold">{outlet}</span>
+            <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-on-primary">Meja {meja}</span>
+          </div>
           <nav className="hidden items-center gap-1 md:flex">
             {items.map((i) => (
               <NavLink
@@ -35,8 +42,7 @@ export function AppShell() {
                 to={i.to}
                 end={i.end}
                 className={({ isActive }) =>
-                  `relative flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold ${
-                    isActive ? 'bg-secondary-fixed text-primary' : 'text-on-surface-variant hover:bg-surface-container-high'
+                  `relative flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold ${isActive ? 'bg-secondary-fixed text-primary' : 'text-on-surface-variant hover:bg-surface-container-high'
                   }`
                 }
               >
@@ -70,8 +76,7 @@ export function AppShell() {
             to={i.to}
             end={i.end}
             className={({ isActive }) =>
-              `flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${
-                isActive ? 'text-primary' : 'text-on-surface-variant'
+              `flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${isActive ? 'text-primary' : 'text-on-surface-variant'
               }`
             }
           >

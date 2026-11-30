@@ -7,6 +7,7 @@ import { CartProvider } from './cart/CartContext';
 import { Splash } from './components/Splash';
 import App from './App';
 import './index.css';
+import { TableProvider } from './context/TableContext';
 
 const qc = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true, staleTime: 15_000 } },
@@ -17,11 +18,13 @@ createRoot(document.getElementById('root')!).render(
     <Splash>
       <QueryClientProvider client={qc}>
         <BrowserRouter>
-          <AuthProvider>
-            <CartProvider>
-              <App />
-            </CartProvider>
-          </AuthProvider>
+          <TableProvider>
+            <AuthProvider>
+              <CartProvider>
+                <App />
+              </CartProvider>
+            </AuthProvider>
+          </TableProvider>
         </BrowserRouter>
       </QueryClientProvider>
     </Splash>

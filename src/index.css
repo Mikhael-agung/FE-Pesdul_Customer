@@ -25,6 +25,24 @@
   --color-secondary-container: #fd6b36;
   --color-tertiary: #825100;
   --color-inverse-surface: #27313f;
+
+  --animate-fade-up: fade-up 0.35s ease-out backwards;
+  --animate-fade-in: fade-in 0.2s ease-out;
+  --animate-slide-up: slide-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-bump: bump 0.25s ease-out;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(24px); }
+  }
+  @keyframes bump {
+    50% { transform: scale(1.12); }
+  }
 }
 
 body {
@@ -39,4 +57,13 @@ body {
   font-size: 20px;
   line-height: 1;
   user-select: none;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

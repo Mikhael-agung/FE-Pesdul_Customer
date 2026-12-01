@@ -31,10 +31,24 @@ const MAX_QTY = 99;
 const CartContext = createContext<Ctx>(null!);
 export const useCart = () => useContext(CartContext);
 
+function isValidLine(value: unknown): value is CartLine {
+    if (typeof value !== 'object' || value === null) return false;
+    const line = value as Record<string, unknown>;
+    return (
+        typeof line.key === 'string' &&
+            typeof line.menu_id === 'number' &&
+            typeof line.name === 'string' &&
+            typeof line.price === 'number' &&
+            typeof line.image_url === 'string' &&
+            typeof line.qty === 'number' &&
+            line.qty >= 1 && line.qty <= MAX_QTY && (line.spice_level === null || typeof line.spice_level === 'number') && typeof line.note === 'string'
+    );
+}
+
 function load(): CartLine[] {
     try {
-        const v = JSON.parse(localStorage.getItem(KEY) ?? '[]');
-        return Array.isArray(v) ? v : [];
+        const parsed = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+        return Array.isArray(parsed) ? parsed.filter(isValidLine) : [];
     } catch {
         return [];
     }

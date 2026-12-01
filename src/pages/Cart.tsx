@@ -16,6 +16,7 @@ export default function Cart() {
 
   // Validasi ke BE tiap isi keranjang berubah (debounce).
   const sig = useMemo(() => JSON.stringify(lines.map((l) => [l.menu_id, l.qty, l.spice_level])), [lines]);
+  const [retryCount, setRetryCount] = useState(0);
   useEffect(() => {
     if (!lines.length) {
       setRes(null);
@@ -38,7 +39,7 @@ export default function Cart() {
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig]);
+  }, [sig, retryCount]);
 
   if (!lines.length)
     return (
@@ -68,13 +69,22 @@ export default function Cart() {
         <span data-testid="total" className="font-headline text-lg font-extrabold">{rupiah(res?.total ?? total)}</span>
       </div>
 
-      <button
-        disabled={blocked}
-        onClick={() => nav('/checkout/type')}
-        className="mt-4 h-12 w-full rounded-xl bg-primary font-headline font-bold text-on-primary shadow-md disabled:opacity-50"
-      >
-        {res ? 'Lanjut ke Checkout' : 'Memeriksa stok...'}
-      </button>
+      {err && !res ? (
+        <button
+          onClick={() => setRetryCount((count) => count + 1)} className="mt-4 h-12 w-full rounded-xl bg-surface-container-high font-headline font-bold"
+        >
+          Coba Lagi
+        </button>
+      ) : (
+        <button
+          disabled={blocked}
+          onClick={() => nav('/checkout/type')}
+          className="mt-4 h-12 w-full rounded-xl bg-primary font-headline font-bold text-on-primary shadow-md disabled:opacity-50"
+        >
+          {res ? 'Lanjut ke Checkout' : 'Memeriksa stok...'}
+        </button>
+
+      )}
     </div>
   );
 }

@@ -48,6 +48,7 @@ export default function Home() {
         <span className="icon pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary">search</span>
         <input
           value={q}
+          maxLength={50}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Cari menu..."
           aria-label="Cari menu"

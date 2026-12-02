@@ -9,6 +9,9 @@ export type Menu = {
     price: number;
     image_url: string;
     category: Category | null;
+    stock_remaining: number;
+    is_available: boolean;
+    description: string | null;
     has_spice_level: boolean;
     spice_levels: number[];
     stock_remaining: number;

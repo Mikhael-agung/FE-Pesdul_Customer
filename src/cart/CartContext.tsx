@@ -16,7 +16,7 @@ type Ctx = {
     lines: CartLine[];
     orderType: OrderType | null;
     setOrderType: (t: OrderType | null) => void;
-    add: (m: Menu, spice?: number | null, note?: string) => void;
+    add: (m: Menu, spice?: number | null, note?: string, qty?: number) => void;
     setQty: (key: string, qty: number) => void;
     setNote: (key: string, note: string) => void;
     remove: (key: string) => void;
@@ -36,12 +36,12 @@ function isValidLine(value: unknown): value is CartLine {
     const line = value as Record<string, unknown>;
     return (
         typeof line.key === 'string' &&
-            typeof line.menu_id === 'number' &&
-            typeof line.name === 'string' &&
-            typeof line.price === 'number' &&
-            typeof line.image_url === 'string' &&
-            typeof line.qty === 'number' &&
-            line.qty >= 1 && line.qty <= MAX_QTY && (line.spice_level === null || typeof line.spice_level === 'number') && typeof line.note === 'string'
+        typeof line.menu_id === 'number' &&
+        typeof line.name === 'string' &&
+        typeof line.price === 'number' &&
+        typeof line.image_url === 'string' &&
+        typeof line.qty === 'number' &&
+        line.qty >= 1 && line.qty <= MAX_QTY && (line.spice_level === null || typeof line.spice_level === 'number') && typeof line.note === 'string'
     );
 }
 
@@ -66,18 +66,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
         }
     }, [lines]);
 
-    const add: Ctx['add'] = useCallback((m, spice = null, note = '') => {
+    const add: Ctx['add'] = useCallback((m, spice = null, note = '', qty = 1) => {
         const key = `${m.id}:${spice ?? 0}`;
+        const cleanNote = note.trim().slice(0, 200);
         setLines((ls) => {
             const i = ls.findIndex((l) => l.key === key);
             if (i >= 0) {
                 const c = [...ls];
-                c[i] = { ...c[i], qty: Math.min(MAX_QTY, c[i].qty + 1), price: m.price };
+                c[i] = {
+                    ...c[i],
+                    qty: Math.min(MAX_QTY, c[i].qty + qty),
+                    price: m.price,
+                    note: cleanNote || c[i].note,
+                };
                 return c;
             }
             return [
                 ...ls,
-                { key, menu_id: m.id, name: m.name, price: m.price, image_url: m.image_url, qty: 1, spice_level: spice, note },
+                { key, menu_id: m.id, name: m.name, price: m.price, image_url: m.image_url, qty: Math.min(MAX_QTY, qty), spice_level: spice, note: cleanNote },
             ];
         });
     }, []);

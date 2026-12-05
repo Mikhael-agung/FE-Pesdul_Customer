@@ -19,7 +19,7 @@ export default function Login() {
     setErr('');
     setBusy(true);
     try {
-      await login(identifier, password);
+      await login(identifier.trim(), password);
       nav('/', { replace: true });
     } catch (x) {
       const p = parseError(x);

@@ -23,6 +23,7 @@ export function MenuCard({ menu, index, inCart, onAdd }: MenuCardProps) {
             </span>
           )}
           <h3 className="font-headline text-base font-bold leading-tight">{menu.name}</h3>
+          {menu.description && <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-outline">{menu.description}</p>}
           {!isOutOfStock && menu.stock_remaining <= 5 && (
             <p className="mt-0.5 text-xs font-semibold text-error">Sisa {menu.stock_remaining}</p>
           )}

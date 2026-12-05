@@ -20,7 +20,7 @@ function CartBadge() {
 }
 
 export function AppShell() {
-  const { pathname } = useLocation();
+  useLocation();
   const { outlet, meja } = useTable();
   const { user, logout } = useAuth();
   return (

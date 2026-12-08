@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/Mikhael-agung/FE-Pesdul_Customer/compare/v0.2.0...v0.2.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* update estimate minutes condition for cooking status ([bfb4c57](https://github.com/Mikhael-agung/FE-Pesdul_Customer/commit/bfb4c574384ba84c201b70b8c2a43e4884eb2686))
+
 ## [0.2.0](https://github.com/Mikhael-agung/FE-Pesdul_Customer/compare/v0.1.0...v0.2.0) (2026-12-08)
 
 

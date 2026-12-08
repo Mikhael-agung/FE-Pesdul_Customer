@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../cart/CartContext';
 import { useCategories, useMenus } from '../hooks/useMenus';
@@ -8,13 +8,10 @@ import { rupiah } from '../lib/format';
 import { PromoCard, StatusBar } from '../components/HomeBanners';
 import type { Menu } from '../lib/types';
 
-function useDebounced<T>(v: T, ms = 350) {
-  const [d, setD] = useState(v);
-  useEffect(() => {
-    const t = setTimeout(() => setD(v), ms);
-    return () => clearTimeout(t);
-  }, [v, ms]);
-  return d;
+const CATEGORY_ICONS: Record<string, string> = {
+  Makanan: 'rice_bowl',
+  Minuman: 'local_cafe',
+  Camilan: 'bakery_dining',
 }
 
 const CATEGORY_ICONS: Record<string, string> = {
@@ -25,16 +22,25 @@ const CATEGORY_ICONS: Record<string, string> = {
 
 export default function Home() {
   const { lines, add, count, total } = useCart();
-  const [cat, setCat] = useState<number | undefined>();
-  const [q, setQ] = useState('');
-  const dq = useDebounced(q.trim());
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | undefined>();
+  const [searchText, setSearchText] = useState('');
   const [spice, setSpice] = useState<Menu | null>(null);
 
-  const cats = useCategories();
-  const menus = useMenus(cat, dq);
+  const categories = useCategories();
+  const menus = useMenus();
 
-  const inCart = (id: number) => lines.filter((l) => l.menu_id === id).reduce((s, l) => s + l.qty, 0);
-  const onAdd = (m: Menu) => (m.has_spice_level && m.spice_levels.length ? setSpice(m) : add(m));
+  // Semua menu diambil sekali, filter kategori dan cari dilakukan di browser: tanpa jeda.
+  const visibleMenus = useMemo(() => {
+    const keyword = searchText.trim().toLowerCase();
+    return (menus.data ?? []).filter(
+      (menuItem) =>
+        (selectedCategoryId === undefined || menuItem.category?.id === selectedCategoryId) &&
+        (keyword === '' || menuItem.name.toLowerCase().includes(keyword)),
+    );
+  }, [menus.data, selectedCategoryId, searchText]);
+
+  const inCart = (menuId: number) => lines.filter((cartLine) => cartLine.menu_id === menuId).reduce((totalQuantity, cartLine) => totalQuantity + cartLine.qty, 0);
+  const onAdd = (menuToAdd: Menu) => (menuToAdd.has_spice_level && menuToAdd.spice_levels.length ? setSpice(menuToAdd) : add(menuToAdd));
 
   const chip = (isActive: boolean) =>
     `flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold shadow-sm transition-all duration-200 active:scale-95 ${isActive ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface-variant'
@@ -47,9 +53,9 @@ export default function Home() {
       <div className="relative mb-3">
         <span className="icon pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary">search</span>
         <input
-          value={q}
+          value={searchText}
           maxLength={50}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(changeEvent) => setSearchText(changeEvent.target.value)}
           placeholder="Cari menu..."
           aria-label="Cari menu"
           className="h-12 w-full rounded-xl bg-surface-container-lowest pl-10 pr-3 text-sm shadow-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary"
@@ -57,11 +63,11 @@ export default function Home() {
       </div>
 
       <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        <button className={chip(cat === undefined)} onClick={() => setCat(undefined)}>Semua</button>
-        {cats.data?.map((category) => (
-          <button key={category.id} className={chip(cat === category.id)} onClick={() => setCat(category.id)}>
+        <button className={chip(selectedCategoryId === undefined)} onClick={() => setSelectedCategoryId(undefined)}>Semua</button>
+        {categories.data?.map((category) => (
+          <button key={category.id} className={chip(selectedCategoryId === category.id)} onClick={() => setSelectedCategoryId(category.id)}>
             {CATEGORY_ICONS[category.name] && (
-              <span className={`icon ${cat === category.id ? '' : 'text-tertiary'}`} style={{ fontSize: 16 }}>
+              <span className={`icon ${selectedCategoryId === category.id ? '' : 'text-tertiary'}`} style={{ fontSize: 16 }}>
                 {CATEGORY_ICONS[category.name]}
               </span>
             )}
@@ -73,7 +79,7 @@ export default function Home() {
         <h2 className="font-headline text-lg font-bold">Menu Rekomendasi</h2>
         {menus.data && (
           <span className="rounded-full bg-surface-container-high px-2 py-0.5 text-[11px] font-bold text-on-surface-variant">
-            {menus.data.length} Menu
+            {visibleMenus.length} Menu
           </span>
         )}
       </div>
@@ -90,12 +96,12 @@ export default function Home() {
           <button onClick={() => menus.refetch()} className="rounded-lg bg-surface-container-high px-4 py-2 font-semibold">Coba lagi</button>
         </div>
       )}
-      {menus.data?.length === 0 && (
+      {menus.data && visibleMenus.length === 0 && (
         <p className="py-10 text-center text-sm text-on-surface-variant">Menu tidak ditemukan.</p>
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {menus.data?.map((menuItem, menuIndex) => (
+        {visibleMenus.map((menuItem, menuIndex) => (
           <MenuCard
             key={menuItem.id}
             menu={menuItem}
@@ -137,8 +143,8 @@ export default function Home() {
         <SpiceSheet
           menu={spice}
           onClose={() => setSpice(null)}
-          onConfirm={(lvl) => {
-            add(spice, lvl);
+          onConfirm={(spiceLevel) => {
+            add(spice, spiceLevel);
             setSpice(null);
           }}
         />

@@ -8,122 +8,140 @@ import { useOrder } from '../hooks/useOrder';
 import { api, parseError } from '../lib/api';
 import { dateTime, rupiah, typeLabel } from '../lib/format';
 import type { Order, OrderStatus, OrderType } from '../lib/types';
+import { Countdown } from '../components/Countdown';
 
-const STEPS: { s: OrderStatus; label: string }[] = [
-  { s: 'paid', label: 'Dibayar' },
-  { s: 'cooking', label: 'Dimasak' },
-  { s: 'done', label: 'Siap' },
-  { s: 'picked_up', label: 'Diambil' },
+const STEPS: { status: OrderStatus; label: string }[] = [
+  { status: 'paid', label: 'Dibayar' },
+  { status: 'cooking', label: 'Dimasak' },
+  { status: 'done', label: 'Siap' },
+  { status: 'picked_up', label: 'Diambil' },
 ];
+
 
 export default function OrderDetail() {
   const { code = '' } = useParams();
-  const qc = useQueryClient();
-  const q = useOrder(code, 10_000);
+  const queryClient = useQueryClient();
+  const orderQuery = useOrder(code, 10_000);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [timedOut, setTimedOut] = useState(false);
 
-  if (q.isLoading) return <p className="py-10 text-center text-sm">Memuat...</p>;
-  if (q.isError || !q.data) return <p className="py-10 text-center text-sm text-error">Pesanan tidak ditemukan.</p>;
-  const o = q.data;
+  if (orderQuery.isLoading) return <p className="py-10 text-center text-sm">Memuat...</p>;
+  if (orderQuery.isError || !orderQuery.data) return <p className="py-10 text-center text-sm text-error">Pesanan tidak ditemukan.</p>;
+  const order = orderQuery.data;
+  const isExpired =
+    order.status === 'expired' ||
+    (order.status === 'pending_payment' && (timedOut || new Date(order.expires_at).getTime() <= Date.now()));
 
-  const other: OrderType = o.order_type === 'dine_in' ? 'takeaway' : 'dine_in';
+  const other: OrderType = order.order_type === 'dine_in' ? 'takeaway' : 'dine_in';
 
   const change = async () => {
     setBusy(true);
     setErr('');
     try {
-      const r = await api.patch(`/orders/${code}/type`, { order_type: other });
-      qc.setQueryData(['order', code], r.data.data as Order);
+      const response = await api.patch(`/orders/${code}/type`, { order_type: other });
+      queryClient.setQueryData(['order', code], response.data.data as Order);
       setConfirm(false);
-    } catch (e) {
-      const p = parseError(e);
-      setErr(p.message);
+    } catch (caughtError) {
+      const parsedError = parseError(caughtError);
+      setErr(parsedError.message);
       setConfirm(false);
-      qc.invalidateQueries({ queryKey: ['order', code] });
+      queryClient.invalidateQueries({ queryKey: ['order', code] });
     } finally {
       setBusy(false);
     }
   };
 
-  const idx = STEPS.findIndex((s) => s.s === o.status);
-  // Bayar di kasir: pesanan belum dibayar tapi QR sudah terbit untuk discan.
-  const cashierPending = o.payment_method === 'cashier' && o.status === 'pending_payment';
-  const showQr = !!o.qr_token && (o.status === 'paid' || cashierPending);
+  const currentStepIndex = STEPS.findIndex((step) => step.status === order.status);
+  const cashierPending = order.payment_receive === 'cashier' && order.status === 'pending_payment' && !isExpired;
+  const showQr = !!order.qr_token && (order.status === 'paid' || cashierPending);
 
   return (
     <div className="mx-auto max-w-xl pb-6">
       <div className="mb-3 flex items-start justify-between gap-2">
         <div>
-          <h1 className="font-headline text-xl font-extrabold">{o.code}</h1>
-          <p className="text-xs text-on-surface-variant">{dateTime(o.created_at)} · {typeLabel(o.order_type)}</p>
+          <h1 className="font-headline text-xl font-extrabold">{order.code}</h1>
+          <p className="text-xs text-on-surface-variant">{dateTime(order.created_at)} · {typeLabel(order.order_type)}</p>
         </div>
-        <StatusBadge status={o.status} label={cashierPending ? 'Bayar di kasir' : o.status_label} />
+        <StatusBadge
+          status={isExpired ? 'expired' : order.status}
+          label={isExpired ? 'Kedaluwarsa' : cashierPending ? 'Bayar di kasir' : order.status_label}
+        />
       </div>
 
-      {o.status === 'pending_payment' && !cashierPending && (
-        <Link to={`/orders/${o.code}/pay`} className="mb-3 flex h-12 items-center justify-center rounded-xl bg-primary font-headline font-bold text-on-primary">
+      {order.status === 'pending_payment' && !cashierPending && !isExpired && (
+        <Link to={`/orders/${order.code}/pay`} className="mb-3 flex h-12 items-center justify-center rounded-xl bg-primary font-headline font-bold text-on-primary">
           Lanjut bayar
         </Link>
       )}
-      {o.status === 'expired' && (
-        <p className="mb-3 rounded-lg bg-error-container p-3 text-xs text-on-error-container">
-          {o.payment_method === 'cashier'
-            ? 'Pesanan kedaluwarsa karena tidak discan dan dibayar di kasir tepat waktu.'
-            : 'Pesanan kedaluwarsa karena tidak dibayar dalam 15 menit.'}
-        </p>
+      {isExpired && (
+        <div className="mb-3 rounded-2xl bg-error-container p-4 text-center text-on-error-container" data-testid="expired-banner">
+          <p className="font-headline font-bold">Waktu pembayaran habis</p>
+          <p className="mt-1 text-xs">
+            {order.payment_receive === 'cashier'
+              ? 'Pesanan kedaluwarsa karena tidak discan dan dibayar di kasir tepat waktu.'
+              : 'Pesanan kedaluwarsa karena tidak dibayar dalam 15 menit.'}{' '}
+            Silakan buat pesanan baru.
+          </p>
+          <Link to="/" className="mt-3 flex h-11 items-center justify-center rounded-xl bg-primary font-headline font-bold text-on-primary">
+            Buat pesanan baru
+          </Link>
+        </div>
       )}
 
       {cashierPending && (
         <div className="mb-3 rounded-2xl bg-secondary-fixed p-4 text-center" data-testid="cashier-banner">
           <p className="text-xs text-on-surface-variant">Bayar di kasir</p>
-          <p className="font-headline text-2xl font-extrabold">{rupiah(o.total)}</p>
+          <p className="font-headline text-2xl font-extrabold">{rupiah(order.total)}</p>
           <p className="mt-1 text-xs">
-            Datang ke restoran dan bayar sebelum <Countdown expiresAt={o.expires_at} onExpire={() => q.refetch()} />
+            Datang ke restoran dan bayar sebelum <Countdown expiresAt={order.expires_at} onExpire={() => {
+              setTimedOut(true);
+              orderQuery.refetch();
+            }} />
           </p>
         </div>
       )}
 
-      {idx >= 0 && (
+      {currentStepIndex >= 0 && (
         <ol className="mb-3 flex rounded-2xl bg-surface-container-lowest p-3 shadow-sm" aria-label="Progres pesanan">
-          {STEPS.map((s, i) => (
-            <li key={s.s} className="flex flex-1 flex-col items-center gap-1 text-center">
-              <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${i <= idx ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-outline'}`}>
-                {i < idx ? <span className="icon" style={{ fontSize: 16 }}>check</span> : i + 1}
+          {STEPS.map((step, stepIndex) => (
+            <li key={step.status} className="flex flex-1 flex-col items-center gap-1 text-center">
+              <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${stepIndex <= currentStepIndex ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-outline'}`}>
+                {stepIndex < currentStepIndex ? <span className="icon" style={{ fontSize: 16 }}>check</span> : stepIndex + 1}
               </span>
-              <span className={`text-[11px] ${i <= idx ? 'font-bold' : 'text-outline'}`}>{s.label}</span>
+              <span className={`text-[11px] ${stepIndex <= currentStepIndex ? 'font-bold' : 'text-outline'}`}>{step.label}</span>
             </li>
           ))}
         </ol>
       )}
 
-      {showQr && o.qr_token && (
+      {showQr && order.qr_token && (
         <div className="mb-3 rounded-2xl bg-surface-container-lowest p-5 text-center shadow-sm">
           <p className="mb-3 text-sm font-semibold">
             {cashierPending ? 'Tunjukkan QR ini ke kasir untuk bayar dan memesan' : 'Tunjukkan QR ini ke kasir'}
           </p>
           <div className="mx-auto flex w-fit rounded-xl bg-white p-3">
-            <QRCodeSVG value={o.qr_token} size={208} level="M" />
+            <QRCodeSVG value={order.qr_token} size={208} level="M" />
           </div>
           <p className="mt-3 text-xs text-on-surface-variant">Atau sebutkan kode pesanan</p>
-          <p data-testid="order-code" className="font-headline text-lg font-extrabold tracking-wide">{o.code}</p>
+          <p data-testid="order-code" className="font-headline text-lg font-extrabold tracking-wide">{order.code}</p>
         </div>
       )}
 
-      {(o.status === 'cooking' || o.status === 'done') && (
+      {(order.status === 'cooking' || order.status === 'done') && (
         <div className="mb-3 rounded-2xl bg-secondary-fixed p-4 text-center">
-          <p className="font-headline font-bold">{o.status === 'done' ? 'Pesanan siap, silakan ambil!' : 'Pesanan sedang dimasak'}</p>
-          {o.status === 'cooking' && o.estimate_minutes !== null && (
-            <p className="mt-1 text-sm">Estimasi sekitar {o.estimate_minutes} menit</p>
+          <p className="font-headline font-bold">{order.status === 'done' ? 'Pesanan siap, silakan ambil!' : 'Pesanan sedang dimasak'}</p>
+          {order.status === 'cooking' && order.estimate_minutes !== null && (
+            <p className="mt-1 text-sm">Estimasi sekitar {order.estimate_minutes} menit</p>
           )}
         </div>
       )}
-      {(o.status === 'paid' || cashierPending) && o.estimate_minutes === null && (
+      {(order.status === 'paid' || cashierPending) && order.estimate_minutes === null && (
         <p className="mb-3 text-center text-xs text-on-surface-variant">Estimasi muncul setelah QR discan kasir.</p>
       )}
 
-      {o.can_change_type && (
+      {order.can_change_type && !isExpired && (
         <div className="mb-3 rounded-2xl bg-surface-container-lowest p-4 shadow-sm">
           {!confirm ? (
             <button onClick={() => setConfirm(true)} className="w-full text-left text-sm font-bold text-primary">
@@ -145,19 +163,19 @@ export default function OrderDetail() {
       {err && <p className="mb-3 rounded-lg bg-error-container p-3 text-xs text-on-error-container">{err}</p>}
 
       <ul className="divide-y divide-surface-container-high rounded-2xl bg-surface-container-lowest px-4 shadow-sm">
-        {o.items.map((i, n) => (
-          <li key={n} className="flex justify-between gap-3 py-3 text-sm">
+        {order.items.map((orderItem, itemIndex) => (
+          <li key={itemIndex} className="flex justify-between gap-3 py-3 text-sm">
             <div className="min-w-0">
-              <p className="font-semibold">{i.qty}x {i.name}</p>
-              {i.spice_level !== null && <p className="text-xs text-on-surface-variant">Pedas level {i.spice_level}</p>}
-              {i.note && <p className="truncate text-xs text-on-surface-variant">"{i.note}"</p>}
+              <p className="font-semibold">{orderItem.qty}x {orderItem.name}</p>
+              {orderItem.spice_level !== null && <p className="text-xs text-on-surface-variant">Pedas level {orderItem.spice_level}</p>}
+              {orderItem.note && <p className="truncate text-xs text-on-surface-variant">"{orderItem.note}"</p>}
             </div>
-            <span className="shrink-0 font-semibold">{rupiah(i.qty * i.unit_price)}</span>
+            <span className="shrink-0 font-semibold">{rupiah(orderItem.qty * orderItem.unit_price)}</span>
           </li>
         ))}
         <li className="flex justify-between py-3">
           <span className="font-semibold">Total</span>
-          <span className="font-headline font-extrabold">{rupiah(o.total)}</span>
+          <span className="font-headline font-extrabold">{rupiah(order.total)}</span>
         </li>
       </ul>
     </div>

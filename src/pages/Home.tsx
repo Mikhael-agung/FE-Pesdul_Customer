@@ -14,12 +14,6 @@ const CATEGORY_ICONS: Record<string, string> = {
   Camilan: 'bakery_dining',
 }
 
-const CATEGORY_ICONS: Record<string, string> = {
-  Makanan: 'rice_bowl',
-  Minuman: 'local_cafe',
-  Camilan: 'bakery_dining',
-}
-
 export default function Home() {
   const { lines, add, count, total } = useCart();
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | undefined>();

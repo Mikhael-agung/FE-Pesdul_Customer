@@ -8,7 +8,6 @@ import { useOrder } from '../hooks/useOrder';
 import { api, parseError } from '../lib/api';
 import { dateTime, rupiah, typeLabel } from '../lib/format';
 import type { Order, OrderStatus, OrderType } from '../lib/types';
-import { Countdown } from '../components/Countdown';
 
 const STEPS: { status: OrderStatus; label: string }[] = [
   { status: 'paid', label: 'Dibayar' },
@@ -54,7 +53,7 @@ export default function OrderDetail() {
   };
 
   const currentStepIndex = STEPS.findIndex((step) => step.status === order.status);
-  const cashierPending = order.payment_receive === 'cashier' && order.status === 'pending_payment' && !isExpired;
+  const cashierPending = order.payment_method === 'cashier' && order.status === 'pending_payment' && !isExpired;
   const showQr = !!order.qr_token && (order.status === 'paid' || cashierPending);
 
   return (
@@ -79,7 +78,7 @@ export default function OrderDetail() {
         <div className="mb-3 rounded-2xl bg-error-container p-4 text-center text-on-error-container" data-testid="expired-banner">
           <p className="font-headline font-bold">Waktu pembayaran habis</p>
           <p className="mt-1 text-xs">
-            {order.payment_receive === 'cashier'
+            {order.payment_method === 'cashier'
               ? 'Pesanan kedaluwarsa karena tidak discan dan dibayar di kasir tepat waktu.'
               : 'Pesanan kedaluwarsa karena tidak dibayar dalam 15 menit.'}{' '}
             Silakan buat pesanan baru.

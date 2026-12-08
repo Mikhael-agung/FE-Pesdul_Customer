@@ -131,8 +131,8 @@ export default function OrderDetail() {
       {(order.status === 'cooking' || order.status === 'done') && (
         <div className="mb-3 rounded-2xl bg-secondary-fixed p-4 text-center">
           <p className="font-headline font-bold">{order.status === 'done' ? 'Pesanan siap, silakan ambil!' : 'Pesanan sedang dimasak'}</p>
-          {order.status === 'cooking' && order.estimate_minutes !== null && (
-            <p className="mt-1 text-sm">Estimasi sekitar {order.estimate_minutes} menit</p>
+          {order.status === 'cooking' && (order.estimate_minutes ?? 0) > 0 && (
+            <p className="text-sm">Estimasi sekitar {order.estimate_minutes} menit</p>
           )}
         </div>
       )}

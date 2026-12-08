@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import type { Category, Menu } from '../lib/types';
 
@@ -10,12 +10,12 @@ export const useCategories = () =>
     staleTime: 5 * 60_000,
   });
 
-export const useMenus = (categoryId?: number, q?: string) =>
+export const useMenus = () =>
   useQuery({
-    queryKey: ['menus', categoryId ?? null, q ?? ''],
+    queryKey: ['menus'],
     queryFn: async () =>
-      (await api.get('/menus', { params: { category_id: categoryId, q: q || undefined } })).data
-        .data as Menu[],
+      (await api.get('/menus')).data.data as Menu[],
+    staleTime: 60_000,
+    gcTime: 30 * 60_000, // cache 30 menit, lalu hapus bila tidak digunakan
     refetchInterval: 30_000, // stok terbaru; berhenti saat tab background
-    placeholderData: keepPreviousData,
   });

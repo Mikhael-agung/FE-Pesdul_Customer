@@ -10,6 +10,7 @@ import CheckoutReview from './pages/CheckoutReview';
 import Pay from './pages/Pay';
 import OrderDetail from './pages/OrderDetail';
 import Orders from './pages/Orders';
+import MenuDetail from './pages/MenuDetail';
 
 function RequireAuth() {
   const { user, loading } = useAuth();
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="/orders" element={<Orders />} />
           <Route path="/orders/:code" element={<OrderDetail />} />
           <Route path="/orders/:code/pay" element={<Pay />} />
+          <Route path="/menu/:id" element={<MenuDetail />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/Mikhael-agung/FE-Pesdul_Customer/compare/v0.1.0...v0.2.0) (2026-12-08)
+
+
+### Features
+
+* add StatusBar and PromoCard components for enhanced UI ([dc8df08](https://github.com/Mikhael-agung/FE-Pesdul_Customer/commit/dc8df089e94f3c4133b3003a46eaf3280ac19f8f))
+
+
+### Bug Fixes
+
+* resolve merge between Development and development ([308bbc8](https://github.com/Mikhael-agung/FE-Pesdul_Customer/commit/308bbc8dfd507b12af90534ad54de0da508655ad))
+
 ## 0.1.0 (2026-12-05)
 
 

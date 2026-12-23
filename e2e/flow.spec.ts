@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockApi, ok } from './mocks';
+import { mockApi, ok, seedSession } from './mocks';
 
 test('daftar → pesan → bayar → QR pesanan', async ({ page }) => {
   await mockApi(page);
@@ -103,22 +103,25 @@ test('BE lama tanpa payment_methods → hanya QRIS', async ({ page }) => {
 
 const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
-async function mockReceiptOrder(page: Page, status: string) {
+async function mockReceiptOrder(page: Page, status: string, item: object = {}) {
   await mockApi(page);
-  await page.route('**/api/v1/orders/PSD-261123-0001', (r) => r.fulfill(ok({
-    code: 'PSD-261123-0001', order_type: 'takeaway', payment_method: 'qris', status, status_label: status, total: 55000,
-    items: [{ menu_id: 1, name: 'Nasi Goreng', qty: 2, unit_price: 25000, spice_level: null, note: null }],
-    qr_token: null, estimate_minutes: null, can_change_type: false, type_logs: [], payment: null,
-    created_at: new Date().toISOString(), expires_at: new Date().toISOString(),
-  })));
-  await page.route('**/api/v1/orders/PSD-261123-0001/receipt**', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG_1PX }));
-  await page.addInitScript(() => {
-    localStorage.setItem('pesduls_token', 't');
-    sessionStorage.setItem('pesduls_splash', '1');
+  let orderType = 'takeaway';
+  const order = () => ok({
+    code: 'PSD-261123-0001', order_type: orderType, payment_method: 'qris', status, status_label: status, total: 55000,
+    items: [{ menu_id: 1, name: 'Nasi Goreng', qty: 2, unit_price: 25000, spice_level: null, note: null, ...item }],
+    qr_token: null, estimate_minutes: null, can_change_type: status === 'paid', type_logs: [], payment: null,
+    created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
   });
+  await page.route('**/api/v1/orders/PSD-261123-0001', (r) => r.fulfill(order()));
+  await page.route('**/api/v1/orders/PSD-261123-0001/type', (r) => {
+    orderType = r.request().postDataJSON().order_type;
+    return r.fulfill(order());
+  });
+  await page.route('**/api/v1/orders/PSD-261123-0001/receipt**', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG_1PX }));
+  await seedSession(page);
 }
 
-test('pesanan selesai (diambil) → lihat struk dan simpan PNG', async ({ page }) => {
+test('lihat struk dan simpan PNG', async ({ page }) => {
   await mockReceiptOrder(page, 'picked_up');
   await page.goto('/orders/PSD-261123-0001');
 
@@ -130,10 +133,42 @@ test('pesanan selesai (diambil) → lihat struk dan simpan PNG', async ({ page }
   expect((await download).suggestedFilename()).toBe('receipt-PSD-261123-0001.png');
 });
 
-test('pesanan belum selesai → tidak ada tombol struk', async ({ page }) => {
+for (const [status, count] of [['paid', 1], ['cooking', 1], ['done', 1], ['picked_up', 1], ['pending_payment', 0], ['expired', 0]] as const) {
+  test(`struk ${count ? 'tersedia' : 'tidak ada'} saat ${status}`, async ({ page }) => {
+    await mockReceiptOrder(page, status);
+    await page.goto('/orders/PSD-261123-0001');
+    await expect(page.getByRole('heading', { name: 'PSD-261123-0001' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Lihat Struk' })).toHaveCount(count);
+  });
+}
+
+test('ganti tipe menutup struk lama', async ({ page }) => {
+  await mockReceiptOrder(page, 'paid');
+  await page.goto('/orders/PSD-261123-0001');
+  await page.getByRole('button', { name: 'Lihat Struk' }).click();
+  await expect(page.getByRole('img', { name: /^Struk/ })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Ganti ke Makan di Tempat' }).click();
+  await page.getByRole('button', { name: 'Ya, ganti' }).click();
+  await expect(page.getByRole('button', { name: 'Ganti ke Bawa Pulang' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Struk/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Lihat Struk' })).toBeVisible();
+});
+
+const COFFEE_ITEM = {
+  name: 'Kopi Susu', qty: 2, unit_price: 18000,
+  addons: [{ group_name: 'Ukuran', name: 'Large', price: 5000 }, { group_name: 'Topping Minuman', name: 'Boba', price: 4000 }],
+};
+
+test('detail pesanan: add-on dan subtotal server', async ({ page }) => {
+  await mockReceiptOrder(page, 'done', { ...COFFEE_ITEM, subtotal: 54000 });
+  await page.goto('/orders/PSD-261123-0001');
+  await expect(page.getByText('Large, Boba')).toBeVisible();
+  await expect(page.getByText('Rp 54.000')).toBeVisible();
+});
+
+test('detail pesanan: BE lama tanpa addons dan subtotal', async ({ page }) => {
   await mockReceiptOrder(page, 'done');
   await page.goto('/orders/PSD-261123-0001');
-
-  await expect(page.getByText('Pesanan siap, silakan ambil!')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Lihat Struk' })).toHaveCount(0);
+  await expect(page.getByText('Rp 50.000')).toBeVisible();
 });

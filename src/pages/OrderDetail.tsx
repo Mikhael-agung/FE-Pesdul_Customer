@@ -141,7 +141,8 @@ export default function OrderDetail() {
         <p className="mb-3 text-center text-xs text-on-surface-variant">Estimasi muncul setelah QR discan kasir.</p>
       )}
 
-      {order.status === 'picked_up' && <ReceiptCard code={order.code} />}
+      {/* key: struk memuat tipe pesanan, jadi dimuat ulang bila tipenya diganti */}
+      {currentStepIndex >= 0 && <ReceiptCard key={`${order.code}:${order.order_type}`} code={order.code} />}
 
       {order.can_change_type && !isExpired && (
         <div className="mb-3 rounded-2xl bg-surface-container-lowest p-4 shadow-sm">
@@ -170,9 +171,10 @@ export default function OrderDetail() {
             <div className="min-w-0">
               <p className="font-semibold">{orderItem.qty}x {orderItem.name}</p>
               {orderItem.spice_level !== null && <p className="text-xs text-on-surface-variant">Pedas level {orderItem.spice_level}</p>}
+              {!!orderItem.addons?.length && <p className="text-xs text-on-surface-variant">{orderItem.addons.map((addon) => addon.name).join(', ')}</p>}
               {orderItem.note && <p className="truncate text-xs text-on-surface-variant">"{orderItem.note}"</p>}
             </div>
-            <span className="shrink-0 font-semibold">{rupiah(orderItem.qty * orderItem.unit_price)}</span>
+            <span className="shrink-0 font-semibold">{rupiah(orderItem.subtotal ?? orderItem.qty * orderItem.unit_price)}</span>
           </li>
         ))}
         <li className="flex justify-between py-3">

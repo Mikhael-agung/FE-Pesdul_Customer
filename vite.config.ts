@@ -9,7 +9,8 @@ export default defineConfig({
     port: 4173,
     strictPort: true,
     allowedHosts: [
-      'wj38f7bk-4173.asse.devtunnels.ms'
+      'wj38f7bk-4173.asse.devtunnels.ms',
+      '.trycloudflare.com',
     ],
     proxy:  {
       '/api': { target: 'http://localhost:8000', changeOrigin: true },

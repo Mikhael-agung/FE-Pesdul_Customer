@@ -62,7 +62,7 @@ export default function OrderDetail() {
       <div className="mb-3 flex items-start justify-between gap-2">
         <div>
           <h1 className="font-headline text-xl font-extrabold">{order.code}</h1>
-          <p className="text-xs text-on-surface-variant">{dateTime(order.created_at)} · {typeLabel(order.order_type)}</p>
+          <p className="text-xs text-on-surface-variant">{dateTime(order.created_at)} · {typeLabel(order.order_type)}{order.table_number && `, Meja ${order.table_number}`}</p>
         </div>
         <StatusBadge
           status={isExpired ? 'expired' : order.status}

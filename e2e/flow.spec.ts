@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockApi, ok, seedSession } from './mocks';
+import { mockApi, mockBranches, ok, seedSession } from './mocks';
 
 test('daftar → pesan → bayar → QR pesanan', async ({ page }) => {
   await mockApi(page);
@@ -64,6 +64,7 @@ test('dine in ditolak saat penuh', async ({ page }) => {
 });
 
 test('belum login → diarahkan ke /login', async ({ page }) => {
+  await mockBranches(page);
   await page.addInitScript(() => sessionStorage.setItem('pesduls_splash', '1'));
   await page.goto('/cart');
   await expect(page).toHaveURL(/\/login$/);

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { parseError } from '../lib/api';
+import { GOOGLE_CLIENT_ID } from '../lib/google';
 
 type GsiId = {
     initialize: (c: { client_id: string; callback: (r: { credential: string }) => void }) => void;
@@ -13,17 +14,17 @@ declare global {
     }
 }
 
-const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
-
-export function GoogleButton({ onError }: { onError: (msg: string) => void }) {
-    const { loginGoogle } = useAuth();
-    const nav = useNavigate();
+/** Tanpa client id, semua bagian Google disembunyikan. */
+export function GoogleSignIn({ onCredential }: { onCredential: (credential: string) => Promise<void> }) {
     const box = useRef<HTMLDivElement>(null);
-    const errRef = useRef(onError);
-    errRef.current = onError;
+    const callback = useRef(onCredential);
+    useEffect(() => {
+        callback.current = onCredential;
+    });
 
     useEffect(() => {
-        if (!CLIENT_ID) return;
+        const clientId = GOOGLE_CLIENT_ID;
+        if (!clientId) return;
         let tries = 0;
         // Script GIS dimuat async di index.html: tunggu sampai siap (maks ~5 dtk).
         const t = setInterval(() => {
@@ -32,20 +33,8 @@ export function GoogleButton({ onError }: { onError: (msg: string) => void }) {
             clearInterval(t);
             if (!gsi || !box.current) return;
             gsi.initialize({
-                client_id: CLIENT_ID,
-                callback: async ({ credential }) => {
-                    try {
-                        await loginGoogle(credential);
-                        nav('/', { replace: true });
-                    } catch (e) {
-                        const p = parseError(e);
-                        errRef.current(
-                            p.code === 'GOOGLE_ACCOUNT_CONFLICT'
-                                ? 'Email ini sudah terdaftar dengan kata sandi. Masuk dengan sandi dulu, lalu tautkan Google di pengaturan.'
-                                : p.message,
-                        );
-                    }
-                },
+                client_id: clientId,
+                callback: ({ credential }) => void callback.current(credential),
             });
             gsi.renderButton(box.current, {
                 theme: 'outline',
@@ -57,11 +46,31 @@ export function GoogleButton({ onError }: { onError: (msg: string) => void }) {
             });
         }, 100);
         return () => clearInterval(t);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    if (!CLIENT_ID) return null; // tanpa client id, bagian Google disembunyikan
+    if (!GOOGLE_CLIENT_ID) return null;
+    return <div ref={box} data-testid="google-btn" className="flex min-h-11 justify-center" />;
+}
 
+export function GoogleButton({ onError }: { onError: (msg: string) => void }) {
+    const { loginGoogle } = useAuth();
+    const nav = useNavigate();
+
+    const signIn = async (credential: string) => {
+        try {
+            await loginGoogle(credential);
+            nav('/', { replace: true });
+        } catch (e) {
+            const p = parseError(e);
+            onError(
+                p.code === 'GOOGLE_ACCOUNT_CONFLICT'
+                    ? 'Email ini sudah terdaftar dengan kata sandi. Masuk dengan sandi dulu, lalu hubungkan Google di halaman Akun.'
+                    : p.message,
+            );
+        }
+    };
+
+    if (!GOOGLE_CLIENT_ID) return null;
     return (
         <div className="mt-4">
             <div className="relative mb-4 flex items-center justify-center">
@@ -70,7 +79,7 @@ export function GoogleButton({ onError }: { onError: (msg: string) => void }) {
                     atau masuk lebih cepat dengan
                 </span>
             </div>
-            <div ref={box} data-testid="google-btn" className="flex min-h-11 justify-center" />
+            <GoogleSignIn onCredential={signIn} />
         </div>
     );
 }

@@ -4,8 +4,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { lineTotal, useCart, type CartLine } from '../cart/CartContext';
 import { api, itemErrors, parseError } from '../lib/api';
 import { checkedSubtotal, useCartCheck } from '../hooks/useCartCheck';
+import { useDineIn } from '../hooks/useDineIn';
 import { usePublicSettings } from '../hooks/usePublicSettings';
-import { PAYMENT_LABEL, rupiah, typeLabel } from '../lib/format';
+import { useStore } from '../hooks/useStore';
+import { PAYMENT_LABEL, rupiah, tableLabel, typeLabel } from '../lib/format';
 import type { Order, PaymentMethod } from '../lib/types';
 
 const METHOD_META: Record<PaymentMethod, { icon: string; desc: string }> = {
@@ -18,6 +20,7 @@ const METHOD_META: Record<PaymentMethod, { icon: string; desc: string }> = {
 const ERROR_MESSAGE: Record<string, string> = {
   PAYMENT_GATEWAY_ERROR: 'Pembayaran sedang tidak bisa diproses. Coba lagi sebentar lagi.',
   ORDER_IN_PROGRESS: 'Pesanan lain sedang diproses. Coba lagi sebentar.',
+  TABLE_INVALID: 'QR meja ini sudah tidak berlaku. Scan ulang QR di meja, keranjangmu tetap tersimpan.',
   ORDER_EXPIRED: 'Pesanan tertutup sebelum tagihan selesai dibuat. Coba lagi.',
 };
 
@@ -25,6 +28,8 @@ export default function CheckoutReview() {
   const { lines, orderType, total: localTotal, toInput, clear } = useCart();
   const { outcome: check } = useCartCheck();
   const nav = useNavigate();
+  const { visit } = useStore();
+  const { isBlocked, isReady: isDineInKnown } = useDineIn();
   const qc = useQueryClient();
   const [err, setErr] = useState<{ message: string; code?: string; byItem: Record<number, string[]> } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,7 +47,10 @@ export default function CheckoutReview() {
 
   if (placed.current) return null;
   if (!lines.length) return <Navigate to="/cart" replace />;
-  if (!orderType) return <Navigate to="/checkout/type" replace />;
+  if (!orderType || (orderType === 'dine_in' && isDineInKnown && isBlocked)) return <Navigate to="/checkout/type" replace />;
+
+  // Token hanya dikirim bila tipenya sama dengan QR-nya. Bawa pulang dari QR meja tetap boleh, tanpa nomor meja.
+  const table = visit.table?.order_type === orderType ? visit.table : null;
 
   const lineAmount = (line: CartLine, index: number) => {
     const lineCheck = check?.result?.items[index];
@@ -55,7 +63,7 @@ export default function CheckoutReview() {
     setBusy(true);
     setErr(null);
     try {
-      const r = await api.post('/orders', { order_type: orderType, payment_method: chosen, items: toInput() });
+      const r = await api.post('/orders', { order_type: orderType, payment_method: chosen, items: toInput(), ...(table && { table_token: table.token }) });
       const order = r.data.data as Order;
       qc.setQueryData(['order', order.code], order);
       // navigate React Router bisa tertunda (transition), jadi tandai dulu agar guard tidak lompat ke /cart.
@@ -70,6 +78,7 @@ export default function CheckoutReview() {
         code: p.code,
         byItem: itemErrors(p.errors),
       });
+      if (p.code === 'DINE_IN_FULL') qc.invalidateQueries({ queryKey: ['settings-public'] });
       lock.current = false;
       setBusy(false);
     }
@@ -82,7 +91,8 @@ export default function CheckoutReview() {
       <div className="mb-3 flex items-center justify-between rounded-2xl bg-surface-container-lowest p-4 shadow-sm">
         <div>
           <p className="text-xs text-on-surface-variant">Tipe pesanan</p>
-          <p className="font-headline font-bold">{typeLabel(orderType)}</p>
+          <p className="font-headline font-bold">{typeLabel(orderType)}{table?.number && `, ${tableLabel(table)}`}</p>
+          <p className="text-xs text-on-surface-variant">{visit.branch.name}</p>
         </div>
         <Link to="/checkout/type" className="text-sm font-bold text-primary">Ubah</Link>
       </div>

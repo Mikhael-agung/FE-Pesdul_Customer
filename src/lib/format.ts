@@ -1,9 +1,13 @@
 import type { OrderStatus, OrderType, PaymentMethod } from './types';
+import type { ScannedTable } from './visit';
 
 const idr = new Intl.NumberFormat('id-ID');
 export const rupiah = (n: number) => `Rp ${idr.format(n)}`;
 
 export const typeLabel = (t: OrderType) => (t === 'dine_in' ? 'Makan di Tempat' : 'Bawa Pulang');
+
+/** Nama tempat dari QR yang di-scan. Kosong bila dibuka tanpa QR. */
+export const tableLabel = (table: ScannedTable | null) => (!table ? '' : table.number ? `Meja ${table.number}` : 'Bawa pulang');
 
 export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   qris: 'QRIS',

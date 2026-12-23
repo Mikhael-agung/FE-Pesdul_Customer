@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { addonsPrice } from '../lib/addons';
+import { useStore } from '../hooks/useStore';
+import { DEFAULT_SLUG } from '../lib/visit';
 import type { CartAddon, CartItemInput, Menu, OrderType } from '../lib/types';
 
 export type CartLine = {
@@ -31,7 +33,8 @@ type Ctx = {
     toInput: () => CartItemInput[];
 };
 
-const KEY = 'pesduls_cart';
+/** Menu tiap usaha berbeda, jadi keranjangnya juga dipisah. */
+const cartKey = (slug: string) => (slug === DEFAULT_SLUG ? 'pesduls_cart' : `pesduls_cart:${slug}`);
 const MAX_QTY = 99;
 const CartContext = createContext<Ctx>(null!);
 export const useCart = () => useContext(CartContext);
@@ -60,9 +63,9 @@ function isValidLine(value: unknown): value is StoredLine {
     );
 }
 
-function load(): CartLine[] {
+function load(key: string): CartLine[] {
     try {
-        const parsed = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+        const parsed = JSON.parse(localStorage.getItem(key) ?? '[]');
         return Array.isArray(parsed) ? parsed.filter(isValidLine).map((line) => ({ ...line, addons: line.addons ?? [] })) : [];
     } catch {
         return [];
@@ -70,16 +73,20 @@ function load(): CartLine[] {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
-    const [lines, setLines] = useState<CartLine[]>(load);
-    const [orderType, setOrderType] = useState<OrderType | null>(null);
+    const { visit } = useStore();
+    const storageKey = cartKey(visit.slug);
+    // QR sudah menentukan tipe pesanan, jadi pelanggan tidak perlu memilih lagi.
+    const scannedType = visit.table?.order_type ?? null;
+    const [lines, setLines] = useState<CartLine[]>(() => load(storageKey));
+    const [orderType, setOrderType] = useState<OrderType | null>(scannedType);
 
     useEffect(() => {
         try {
-            localStorage.setItem(KEY, JSON.stringify(lines));
+            localStorage.setItem(storageKey, JSON.stringify(lines));
         } catch {
             /* abaikan */
         }
-    }, [lines]);
+    }, [lines, storageKey]);
 
     const add: Ctx['add'] = useCallback((m, spice = null, note = '', qty = 1, addons = []) => {
         const addonKey = addons.map((addon) => addon.id).sort((a, b) => a - b).join(',');
@@ -121,8 +128,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const remove = useCallback((key: string) => setLines((ls) => ls.filter((l) => l.key !== key)), []);
     const clear = useCallback(() => {
         setLines([]);
-        setOrderType(null);
-    }, []);
+        setOrderType(scannedType);
+    }, [scannedType]);
 
     const value = useMemo<Ctx>(
         () => ({

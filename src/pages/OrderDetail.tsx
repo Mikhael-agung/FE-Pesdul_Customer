@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { QRCodeSVG } from 'qrcode.react';
 import { Countdown } from '../components/Countdown';
+import { ReceiptCard } from '../components/ReceiptCard';
 import { StatusBadge } from '../components/StatusBadge';
 import { useOrder } from '../hooks/useOrder';
 import { api, parseError } from '../lib/api';
@@ -139,6 +140,8 @@ export default function OrderDetail() {
       {(order.status === 'paid' || cashierPending) && order.estimate_minutes === null && (
         <p className="mb-3 text-center text-xs text-on-surface-variant">Estimasi muncul setelah QR discan kasir.</p>
       )}
+
+      {order.status === 'picked_up' && <ReceiptCard code={order.code} />}
 
       {order.can_change_type && !isExpired && (
         <div className="mb-3 rounded-2xl bg-surface-container-lowest p-4 shadow-sm">

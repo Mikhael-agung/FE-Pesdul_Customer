@@ -5,7 +5,7 @@ import { useCategories, useMenus } from '../hooks/useMenus';
 import { MenuCard } from '../components/MenuCard';
 import { OptionSheet } from '../components/OptionSheet';
 import { rupiah } from '../lib/format';
-import { PromoCard, StatusBar } from '../components/HomeBanners';
+import { StatusBar } from '../components/HomeBanners';
 import type { Menu } from '../lib/types';
 
 const CATEGORY_ICONS: Record<string, string> = {
@@ -48,7 +48,6 @@ export default function Home() {
   return (
     <div className="pb-20">
       <StatusBar />
-      <PromoCard />
       <div className="relative mb-3">
         <span className="icon pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary">search</span>
         <input

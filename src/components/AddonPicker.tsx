@@ -2,6 +2,11 @@ import { isGroupFull, isSoldOut, toggleAddon } from '../lib/addons';
 import { rupiah } from '../lib/format';
 import type { AddonGroup } from '../lib/types';
 
+function selectionHint({ min_select: min, max_select: max }: AddonGroup) {
+  if (max === 1 || min === max) return `Pilih ${max}`;
+  return min > 0 ? `Pilih ${min}–${max}` : `Maks. ${max}`;
+}
+
 export function AddonPicker({
   groups,
   selected,
@@ -29,7 +34,7 @@ export function AddonPicker({
               {isRequired ? 'Wajib' : 'Opsional'}
             </span>
           </div>
-          <span className="text-xs text-on-surface-variant">{isSingle ? 'Pilih 1' : `Maks. ${group.max_select}`}</span>
+          <span className="text-xs text-on-surface-variant">{selectionHint(group)}</span>
         </div>
         <div role={role === 'radio' ? 'radiogroup' : 'group'} aria-label={group.name} className="flex flex-col gap-2">
           {group.addons.map((addon) => {

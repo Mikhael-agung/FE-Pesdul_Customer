@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { isSelectionComplete, pickAddons } from '../src/lib/addons';
+import { isSelectionComplete, pickAddons, toggleAddon } from '../src/lib/addons';
 import { coffee, menus, mockApi, seedSession, type SentItem } from './mocks';
 
 const option = (page: Page, name: string) => page.locator('[role=radio], [role=checkbox]').filter({ hasText: name });
@@ -117,3 +117,21 @@ test('pilihan yang jadi habis gugur', () => {
   expect(pickAddons(soldOut, [12])).toEqual([]);
   expect(isSelectionComplete(soldOut, [12])).toBe(false);
 });
+
+test('add-on yang tersedia lagi tidak membuat pilihan melebihi batas', () => {
+  const topping = coffee.addon_groups[1];
+  const withoutBoba = { ...topping, addons: topping.addons.map((a) => (a.id === 21 ? { ...a, is_available: false } : a)) };
+
+  // Boba dan Jelly dipilih, Boba habis, Cheese Foam dipilih, lalu Boba tersedia lagi.
+  const selected = toggleAddon(withoutBoba, [21, 22], 23);
+  expect(pickAddons([topping], selected).map((addon) => addon.id)).toEqual([22, 23]);
+});
+
+for (const [min, max, text] of [[2, 3, 'Pilih 2–3'], [2, 2, 'Pilih 2'], [1, 3, 'Pilih 1–3'], [0, 2, 'Maks. 2']] as const) {
+  test(`jumlah pilihan ${min} sampai ${max} tertulis "${text}"`, async ({ page }) => {
+    await mockApi(page, { menus: [{ ...coffee, addon_groups: [{ ...coffee.addon_groups[1], min_select: min, max_select: max }] }] });
+    await seedSession(page);
+    await page.goto('/menu/4');
+    await expect(page.getByText(text, { exact: true })).toBeVisible();
+  });
+}

@@ -8,8 +8,11 @@ const chosenIn = (group: AddonGroup, selected: number[]) =>
 
 export const isGroupFull = (group: AddonGroup, selected: number[]) => chosenIn(group, selected).length >= group.max_select;
 
-export function toggleAddon(group: AddonGroup, selected: number[], addonId: number): number[] {
+export function toggleAddon(group: AddonGroup, current: number[], addonId: number): number[] {
   const isSingle = group.max_select === 1;
+  // Buang yang habis, supaya tidak ikut terpilih lagi (dan melebihi batas) saat stoknya kembali.
+  const soldOutIds = group.addons.filter(isSoldOut).map((addon) => addon.id);
+  const selected = current.filter((id) => !soldOutIds.includes(id));
   if (selected.includes(addonId)) {
     return isSingle && group.min_select > 0 ? selected : selected.filter((id) => id !== addonId);
   }

@@ -69,7 +69,9 @@ export async function mockApi(page: Page, opts: Opts = {}) {
     const items = r.request().postDataJSON().items as SentItem[];
     if (opts.validate) return r.fulfill(await opts.validate(items));
     const price: Record<number, number> = { 1: 25000, 2: 5000, 4: 18000 };
-    await r.fulfill(ok({ valid: true, total: items.reduce((s, i) => s + price[i.menu_id] * i.qty, 0), items: items.map((i) => ({ menu_id: i.menu_id, unit_price: price[i.menu_id], qty: i.qty, available: true, stock_remaining: 10, subtotal: price[i.menu_id] * i.qty, unavailable_addon_ids: [] })) }));
+    const addonPrice = new Map(coffee.addon_groups.flatMap((group) => group.addons).map((addon) => [addon.id, addon.price]));
+    const subtotal = (i: SentItem) => i.qty * (price[i.menu_id] + (i.addon_ids ?? []).reduce((sum, id) => sum + (addonPrice.get(id) ?? 0), 0));
+    await r.fulfill(ok({ valid: true, total: items.reduce((s, i) => s + subtotal(i), 0), items: items.map((i) => ({ menu_id: i.menu_id, unit_price: price[i.menu_id], qty: i.qty, available: true, stock_remaining: 10, subtotal: subtotal(i), unavailable_addon_ids: [] })) }));
   });
   await page.route(`${API}/orders`, (r) => {
     if (r.request().method() === 'POST') {

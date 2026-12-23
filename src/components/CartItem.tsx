@@ -1,15 +1,6 @@
 import { lineTotal, type CartLine } from '../cart/CartContext';
+import { checkedSubtotal, type LineCheck } from '../hooks/useCartCheck';
 import { rupiah } from '../lib/format';
-
-export type LineCheck = {
-  menu_id: number;
-  unit_price: number;
-  qty: number;
-  available: boolean;
-  stock_remaining: number;
-  subtotal: number;
-  unavailable_addon_ids?: number[];
-};
 
 /** Stok dihitung lintas baris untuk menu yang sama, seperti di BE. */
 function problemsOf(line: CartLine, check: LineCheck, menuQty: number): string[] {
@@ -39,7 +30,7 @@ export function CartItem({
   onNote: (n: string) => void;
 }) {
   const problems = [...errors, ...(check ? problemsOf(line, check, menuQty) : [])];
-  const priceChanged = check && check.subtotal !== lineTotal(line);
+  const priceChanged = check && checkedSubtotal(line, check) !== lineTotal(line);
   return (
     <li data-testid="cart-item" className="rounded-2xl bg-surface-container-lowest p-3 shadow-sm">
       <div className="flex gap-3">
@@ -74,7 +65,7 @@ export function CartItem({
       ))}
       {priceChanged && (
         <p className="mt-2 rounded-lg bg-amber-100 p-2 text-xs text-amber-800">
-          Harga berubah menjadi {rupiah(check.subtotal / check.qty)} per porsi.
+          Harga berubah menjadi {rupiah(checkedSubtotal(line, check) / check.qty)} per porsi.
         </p>
       )}
     </li>

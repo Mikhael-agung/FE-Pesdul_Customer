@@ -55,3 +55,28 @@ for (const [code, message] of [
     expect(saved).toBe(1);
   });
 }
+
+test('checkout memakai harga terbaru dari server', async ({ page }) => {
+  await mockApi(page, {
+    validate: () => ({
+      status: 200,
+      json: { data: { valid: true, total: 23000, items: [{ menu_id: 4, unit_price: 19000, qty: 1, available: true, stock_remaining: 9, subtotal: 23000, unavailable_addon_ids: [] }] } },
+    }),
+  });
+  await seedSession(page, [line('4:0:21', [boba])]);
+  await page.goto('/checkout/type');
+  await page.getByRole('button', { name: /Bawa Pulang/ }).click();
+
+  await expect(pay(page)).toHaveText('Bayar Rp 23.000');
+  await expect(items(page)).toContainText('Rp 23.000');
+});
+
+test('checkout tetap bisa dibayar bila pemeriksaan harga gagal', async ({ page }) => {
+  await mockApi(page, { validate: () => ({ status: 500, json: { message: 'Server error' } }) });
+  await seedSession(page, [line('4:0:21', [boba])]);
+  await page.goto('/checkout/type');
+  await page.getByRole('button', { name: /Bawa Pulang/ }).click();
+
+  await expect(pay(page)).toHaveText('Bayar Rp 22.000');
+  await expect(pay(page)).toBeEnabled();
+});

@@ -155,6 +155,20 @@ test('ganti tipe menutup struk lama', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Lihat Struk' })).toBeVisible();
 });
 
+test('struk dimuat ulang setelah discan kasir', async ({ page }) => {
+  await page.clock.install();
+  await mockReceiptOrder(page, 'paid');
+  await page.goto('/orders/PSD-261123-0001');
+  await page.getByRole('button', { name: 'Lihat Struk' }).click();
+  await expect(page.getByRole('img', { name: /^Struk/ })).toBeVisible();
+
+  await mockReceiptOrder(page, 'cooking');
+  await page.clock.fastForward(11_000);
+  await expect(page.getByText('Pesanan sedang dimasak')).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Struk/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Lihat Struk' })).toBeVisible();
+});
+
 const COFFEE_ITEM = {
   name: 'Kopi Susu', qty: 2, unit_price: 18000,
   addons: [{ group_name: 'Ukuran', name: 'Large', price: 5000 }, { group_name: 'Topping Minuman', name: 'Boba', price: 4000 }],

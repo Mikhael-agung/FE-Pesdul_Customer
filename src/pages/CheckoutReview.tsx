@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { lineTotal, useCart } from '../cart/CartContext';
+import { lineTotal, useCart, type CartLine } from '../cart/CartContext';
 import { api, itemErrors, parseError } from '../lib/api';
+import { checkedSubtotal, useCartCheck } from '../hooks/useCartCheck';
 import { usePublicSettings } from '../hooks/usePublicSettings';
 import { PAYMENT_LABEL, rupiah, typeLabel } from '../lib/format';
 import type { Order, PaymentMethod } from '../lib/types';
@@ -21,13 +22,16 @@ const ERROR_MESSAGE: Record<string, string> = {
 };
 
 export default function CheckoutReview() {
-  const { lines, orderType, total, toInput, clear } = useCart();
+  const { lines, orderType, total: localTotal, toInput, clear } = useCart();
+  const { outcome: check } = useCartCheck();
   const nav = useNavigate();
   const qc = useQueryClient();
   const [err, setErr] = useState<{ message: string; code?: string; byItem: Record<number, string[]> } | null>(null);
   const [busy, setBusy] = useState(false);
   const {methods, ready: settingsReady, isError: settingsError, refetch: refetchSettings} = usePublicSettings();
   const [method, setMethod] = useState<PaymentMethod | null>(null);
+  // Bila pemeriksaan gagal, pakai perkiraan lokal: BE tetap menghitung ulang saat pesanan dibuat.
+  const total = check?.result?.total ?? localTotal;
   const lock = useRef(false); // BE tidak menangani dobel klik
   const placed = useRef(false); // pesanan sudah dibuat: jangan jalankan guard keranjang kosong
 
@@ -40,8 +44,13 @@ export default function CheckoutReview() {
   if (!lines.length) return <Navigate to="/cart" replace />;
   if (!orderType) return <Navigate to="/checkout/type" replace />;
 
+  const lineAmount = (line: CartLine, index: number) => {
+    const lineCheck = check?.result?.items[index];
+    return lineCheck ? checkedSubtotal(line, lineCheck) : lineTotal(line);
+  };
+
   const pay = async () => {
-    if (lock.current || !settingsReady || !chosen) return;
+    if (lock.current || !check || !settingsReady || !chosen) return;
     lock.current = true;
     setBusy(true);
     setErr(null);
@@ -88,7 +97,7 @@ export default function CheckoutReview() {
               {l.note && <p className="truncate text-xs text-on-surface-variant">"{l.note}"</p>}
               {err?.byItem[index]?.map((message) => <p key={message} className="text-xs font-semibold text-error">{message}</p>)}
             </div>
-            <span className="shrink-0 font-semibold">{rupiah(lineTotal(l))}</span>
+            <span className="shrink-0 font-semibold">{rupiah(lineAmount(l, index))}</span>
           </li>
         ))}
         <li className="flex justify-between py-3">
@@ -155,11 +164,13 @@ export default function CheckoutReview() {
 
       <button
         onClick={pay}
-        disabled={busy || !settingsReady || !chosen}
+        disabled={busy || !check || !settingsReady || !chosen}
         className="flex h-12 w-full items-center justify-center rounded-xl bg-primary font-headline font-bold text-on-primary shadow-md disabled:opacity-60"
       >
         {busy
           ? 'Memproses...'
+          : !check
+            ? 'Memeriksa harga...'
           : chosen === 'cashier'
             ? `Pesan, bayar di kasir ${rupiah(total)}`
             : `Bayar ${rupiah(total)}`}

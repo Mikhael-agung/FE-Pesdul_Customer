@@ -95,3 +95,9 @@ test('hasil lama tidak dipakai selama isi baru belum diperiksa', async ({ page }
   await expect(page.getByTestId('total')).toHaveText('Rp 36.000');
   await expect(page.getByRole('button', { name: 'Memeriksa stok...' })).toBeDisabled();
 });
+
+test('BE lama tanpa subtotal tidak dianggap harga berubah', async ({ page }) => {
+  await openCart(page, [line('4:0:21', 2, [boba])], () => reply([check(2, { subtotal: undefined })], true, 44000));
+  await expect(checkout(page)).toBeEnabled();
+  await expect(rows(page)).not.toContainText('Harga berubah');
+});

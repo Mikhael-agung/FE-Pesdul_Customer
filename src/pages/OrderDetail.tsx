@@ -141,8 +141,8 @@ export default function OrderDetail() {
         <p className="mb-3 text-center text-xs text-on-surface-variant">Estimasi muncul setelah QR discan kasir.</p>
       )}
 
-      {/* key: struk memuat tipe pesanan, jadi dimuat ulang bila tipenya diganti */}
-      {currentStepIndex >= 0 && <ReceiptCard key={`${order.code}:${order.order_type}`} code={order.code} />}
+      {/* key: struk memuat tipe pesanan dan nama kasir, jadi dimuat ulang bila tipe diganti atau pesanan discan */}
+      {currentStepIndex >= 0 && <ReceiptCard key={`${order.order_type}:${order.status === 'paid'}`} code={order.code} />}
 
       {order.can_change_type && !isExpired && (
         <div className="mb-3 rounded-2xl bg-surface-container-lowest p-4 shadow-sm">

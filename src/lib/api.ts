@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { currentVisit, forgetVisit } from './visit';
 
 export const TOKEN_KEY = 'pesduls_token';
 
@@ -10,6 +11,11 @@ export const api = axios.create({
 api.interceptors.request.use((c) => {
   const t = localStorage.getItem(TOKEN_KEY);
   if (t) c.headers.Authorization = `Bearer ${t}`;
+  const visit = currentVisit();
+  if (visit) {
+    c.headers['X-Company'] = visit.slug;
+    c.headers['X-Branch'] = visit.branch.code;
+  }
   return c;
 });
 
@@ -20,6 +26,11 @@ api.interceptors.response.use(
     if (e.response?.status === 401 && !isAuthCall) {
       localStorage.removeItem(TOKEN_KEY);
       window.location.href = '/login';
+    }
+    // Cabangnya ditutup saat aplikasi masih terbuka: pilih cabang lagi.
+    if (e.response?.data?.code === 'BRANCH_NOT_FOUND' && currentVisit()) {
+      forgetVisit();
+      window.location.href = '/';
     }
     return Promise.reject(e);
   },

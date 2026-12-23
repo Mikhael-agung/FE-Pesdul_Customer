@@ -5,6 +5,7 @@ import {
     useState,
     type ReactNode,
 } from "react";
+import axios from "axios";
 import { api, TOKEN_KEY } from "../lib/api";
 
 export type User = { id: number; name: string; identifier: string; google_linked?: boolean };
@@ -20,6 +21,7 @@ type Ctx = {
         password_confirmation: string;
     }) => Promise<void>;
     loginGoogle: (token: string) => Promise<void>;
+    linkGoogle: (token: string) => Promise<void>;
     logout: () => Promise<void>;
 };
 
@@ -35,7 +37,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         api
             .get("/auth/me")
             .then((r) => setUser(r.data.data))
-            .catch(() => localStorage.removeItem(TOKEN_KEY))
+            .catch((e) => {
+                // Jaringan putus atau cabang tutup bukan alasan mengeluarkan akun.
+                if (axios.isAxiosError(e) && e.response?.status === 401) localStorage.removeItem(TOKEN_KEY);
+            })
             .finally(() => setLoading(false));
     }, []);
 
@@ -59,6 +64,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         save(r.data.data);
     };
 
+    const linkGoogle: Ctx['linkGoogle'] = async (id_token) => {
+        const r = await api.post('/auth/google/link', { id_token });
+        setUser(r.data.data);
+    };
+
     const logout = async () => {
         try {
             await api.post("/auth/logout");
@@ -69,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <AuthContext.Provider value={{ user, loading, login, register, loginGoogle, logout }}>
+        <AuthContext.Provider value={{ user, loading, login, register, loginGoogle, linkGoogle, logout }}>
             {children}
         </AuthContext.Provider>
     );

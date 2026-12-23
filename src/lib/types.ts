@@ -68,6 +68,7 @@ export type PublicSettings = {
 export type Order = {
     code: string;
     order_type: OrderType;
+    table_number?: string | null;
     payment_method: PaymentMethod | null;
     status: OrderStatus;
     status_label: string;
@@ -88,3 +89,14 @@ export type OrderSummary = Pick<
 > & {payment_method?: PaymentMethod | null};
 
 export type PageMeta = { current_page: number; per_page: number; total: number; last_page: number };
+
+export type WaitlistEntry = {
+    id: string;
+    number: number;
+    party_size: number;
+    status: 'waiting' | 'called' | 'seated' | 'no_show' | 'cancelled';
+    table_number: string | null;
+    call_expires_at: string | null;
+    /** Urutan mulai dari 1. null kalau sudah tidak menunggu. */
+    position: number | null;
+};

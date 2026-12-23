@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
+import { useBrand } from '../hooks/useBrand';
+import { useStore } from '../hooks/useStore';
+import { DEFAULT_TAGLINE } from '../lib/branding';
+import { tableLabel } from '../lib/format';
+import { BrandHeading } from './BrandHeading';
 
 const tab = ({ isActive }: { isActive: boolean }) =>
   `flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm transition-all ${
@@ -17,14 +22,15 @@ export function AuthLayout({
   subtitle: string;
   children: ReactNode;
 }) {
+  const { visit } = useStore();
+  const { company, isLoading } = useBrand();
   return (
     <div className="flex min-h-dvh items-center justify-center md:p-8">
       <main className="mx-auto w-full max-w-md px-4 py-8 md:rounded-3xl md:bg-surface-container-lowest md:p-8 md:shadow-lg">
-        <div className="mb-5 flex flex-col items-center text-center">
-          <img src="/logo-icon.svg" alt="" className="mb-3 h-16 w-16 drop-shadow-lg" />
-          <h1 className="font-headline text-2xl font-extrabold tracking-tight">PESDUL'S</h1>
-          <p className="mt-1 text-sm font-semibold text-primary">Pesan Dulu Bebas Antre</p>
-        </div>
+        <BrandHeading>
+          <p className={`mt-1 text-sm font-semibold text-primary wrap-anywhere ${isLoading ? 'invisible' : ''}`}>{company?.tagline || DEFAULT_TAGLINE}</p>
+          <p className="mt-1 text-xs text-on-surface-variant">{[visit.branch.name, tableLabel(visit.table)].filter(Boolean).join(', ')}</p>
+        </BrandHeading>
 
         <div className="mb-4 flex rounded-xl bg-surface-container-high p-1">
           <NavLink to="/login" className={tab}>

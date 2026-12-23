@@ -6,6 +6,9 @@
   --color-primary: #a23a00;
   --color-primary-container: #cb4a00;
   --color-on-primary: #ffffff;
+  /* Terpisah dari --color-primary: warna usaha yang terang aman untuk tombol, tapi tidak terbaca sebagai teks. */
+  --background-color-primary: #a23a00;
+  --color-on-primary-container: #121c2a;
   --color-surface: #f8f9ff;
   --color-surface-container-lowest: #ffffff;
   --color-surface-container-low: #eff4ff;

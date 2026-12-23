@@ -5,7 +5,7 @@ import { useCartCheck } from '../hooks/useCartCheck';
 import { rupiah } from '../lib/format';
 
 export default function Cart() {
-  const { lines, setQty, setNote, total } = useCart();
+  const { lines, orderType, setQty, setNote, total } = useCart();
   const nav = useNavigate();
   const { outcome: current, retry } = useCartCheck(400);
 
@@ -60,7 +60,7 @@ export default function Cart() {
       ) : (
         <button
           disabled={!res?.valid}
-          onClick={() => nav('/checkout/type')}
+          onClick={() => nav(orderType ? '/checkout/review' : '/checkout/type')}
           className="mt-4 h-12 w-full rounded-xl bg-primary font-headline font-bold text-on-primary shadow-md disabled:opacity-50"
         >
           {current ? 'Lanjut ke Checkout' : 'Memeriksa stok...'}

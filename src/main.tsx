@@ -7,7 +7,8 @@ import { CartProvider } from './cart/CartContext';
 import { Splash } from './components/Splash';
 import App from './App';
 import './index.css';
-import { TableProvider } from './context/TableContext';
+import { StoreProvider } from './context/StoreProvider';
+import { BrandProvider } from './context/BrandProvider';
 
 const qc = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true, staleTime: 15_000 } },
@@ -15,18 +16,20 @@ const qc = new QueryClient({
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Splash>
-      <QueryClientProvider client={qc}>
-        <BrowserRouter>
-          <TableProvider>
-            <AuthProvider>
-              <CartProvider>
-                <App />
-              </CartProvider>
-            </AuthProvider>
-          </TableProvider>
-        </BrowserRouter>
-      </QueryClientProvider>
-    </Splash>
+    <BrandProvider>
+      <Splash>
+        <QueryClientProvider client={qc}>
+          <BrowserRouter>
+            <StoreProvider>
+              <AuthProvider>
+                <CartProvider>
+                  <App />
+                </CartProvider>
+              </AuthProvider>
+            </StoreProvider>
+          </BrowserRouter>
+        </QueryClientProvider>
+      </Splash>
+    </BrandProvider>
   </StrictMode>,
 );

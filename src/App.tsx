@@ -11,6 +11,8 @@ import Pay from './pages/Pay';
 import OrderDetail from './pages/OrderDetail';
 import Orders from './pages/Orders';
 import MenuDetail from './pages/MenuDetail';
+import Waitlist from './pages/Waitlist';
+import Account from './pages/Account';
 
 function RequireAuth() {
   const { user, loading } = useAuth();
@@ -37,6 +39,8 @@ export default function App() {
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout/type" element={<CheckoutType />} />
           <Route path="/checkout/review" element={<CheckoutReview />} />
+          <Route path="/checkout/waitlist" element={<Waitlist />} />
+          <Route path="/me" element={<Account />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/orders/:code" element={<OrderDetail />} />
           <Route path="/orders/:code/pay" element={<Pay />} />

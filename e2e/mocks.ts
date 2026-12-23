@@ -25,6 +25,17 @@ export const coffee = {
   ],
 };
 
+export const branch = (code: string, name: string, address: string | null = null) => ({ code, name, address });
+
+/** Usaha bawaan. Namanya sengaja bukan PESDUL'S, karena pemilik bisa menggantinya. */
+export const defaultCompany = { name: 'Kopi Bawaan', slug: 'pesdul', logo_url: null as string | null, primary_color: '#533623' };
+
+/** Cabang usaha bawaan. Satu cabang langsung terbuka tanpa memilih. */
+export async function mockBranches(page: Page, slug = 'pesdul', branches = [branch('01', 'Pusat')]) {
+  if (slug === 'pesdul') await page.route(`${API}/companies/pesdul`, (r) => r.fulfill(ok(defaultCompany)));
+  await page.route(`${API}/companies/${slug}/branches`, (r) => r.fulfill(ok(branches)));
+}
+
 type Reply = { status: number; json: object };
 export type SentItem = { menu_id: number; qty: number; addon_ids?: number[] };
 type Opts = {
@@ -53,6 +64,8 @@ export async function mockApi(page: Page, opts: Opts = {}) {
 
   const qrFor = (s: string) => s === 'paid' || (opts.method === 'cashier' && s === 'pending_payment') ? opts.method === 'cashier' ? 'TOKEN-CASH' : 'TOKEN-ABC' : null;
 
+  await mockBranches(page);
+  await page.route(`${API}/waitlist`, (r) => r.fulfill(ok(null)));
   await page.route(`${API}/auth/register`, (r) => r.fulfill({ status: 201, json: { data: { user: { id: 1, name: 'Agung', identifier: 'a@a.com' }, token: 't' } } }));
   await page.route(`${API}/auth/me`, (r) => r.fulfill(ok({ id: 1, name: 'Agung', identifier: 'a@a.com' })));
   await page.route(`${API}/categories`, (r) => r.fulfill(ok([{ id: 1, name: 'Makanan' }, { id: 2, name: 'Minuman' }])));

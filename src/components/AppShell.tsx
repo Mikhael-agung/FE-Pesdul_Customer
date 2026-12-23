@@ -1,7 +1,11 @@
+import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useCart } from "../cart/CartContext";
-import { useTable } from "../context/TableContext";
+import { useStore } from "../hooks/useStore";
+import { tableLabel } from "../lib/format";
+import { useBrand } from "../hooks/useBrand";
+import { BrandInitial, BrandLogo } from "./BrandLogo";
 
 const items = [
   { to: "/", icon: "restaurant_menu", label: "Menu", end: true },
@@ -21,30 +25,46 @@ function CartBadge() {
 
 export function AppShell() {
   useLocation();
-  const { outlet, meja } = useTable();
-  const { user, logout } = useAuth();
+  const { visit, changeBranch } = useStore();
+  const { user } = useAuth();
+  const { company, isLoading } = useBrand();
+  const [isWordmark, setIsWordmark] = useState(false);
+  const brandName = company?.name ?? "PESDUL'S";
   return (
     <div className="min-h-dvh pb-20 lg:pb-0">
       <header className="sticky top-0 z-30 bg-surface/90 shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4">
-          <Link to="/" className="flex items-center gap-2">
-            <img src="/logo-icon.svg" alt="" className="h-8 w-8" />
-            <span className="hidden font-headline text-base font-extrabold tracking-tight text-primary sm:inline">
-              PESDUL'S
-            </span>
+          <Link to="/" aria-label={isLoading ? "Menu" : brandName} className={`flex shrink-0 items-center gap-2 ${isLoading ? "invisible" : ""}`}>
+            {company ? (
+              <BrandLogo company={company} onSettled={setIsWordmark} squareClassName="h-9 w-9 rounded-lg" wideClassName="h-8 max-w-24 sm:max-w-36" fallback={<BrandInitial name={company.name} className="h-9 w-9 rounded-lg text-lg" />} />
+            ) : (
+              <img src="/logo-icon.svg" alt="" className="h-8 w-8" />
+            )}
+            {!isWordmark && (
+              <span className="hidden max-w-48 truncate font-headline text-base font-extrabold tracking-tight text-primary sm:inline">
+                {brandName}
+              </span>
+            )}
           </Link>
           <div className="flex min-w-0 flex-1 flex-col leading-tight md:flex-none">
             <span className="text-[11px] text-on-surface-variant">
               Lokasi Resto
             </span>
-            <span className="flex items-center gap-1.5">
-              <span className="truncate font-headline text-sm font-bold">
-                {outlet}
+            {visit.hasOtherBranches ? (
+              <button onClick={changeBranch} aria-label={`Ganti cabang, sekarang ${visit.branch.name}`} className="-my-1 flex min-w-0 items-center gap-0.5 py-1 text-left">
+                <span className="truncate font-headline text-sm font-bold">{visit.branch.name}</span>
+                <span className="icon text-primary">expand_more</span>
+              </button>
+            ) : (
+              <span className="flex items-center gap-1.5">
+                <span className="truncate font-headline text-sm font-bold">{visit.branch.name}</span>
+                {visit.table && (
+                  <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-on-primary">
+                    {tableLabel(visit.table)}
+                  </span>
+                )}
               </span>
-              <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-on-primary">
-                Meja {meja}
-              </span>
-            </span>
+            )}
           </div>
           <nav className="hidden items-center gap-1 lg:flex">
             {items.map((i) => (
@@ -65,18 +85,10 @@ export function AppShell() {
               </NavLink>
             ))}
           </nav>
-          <div className="flex items-center gap-2">
-            <span className="hidden max-w-32 truncate text-sm text-on-surface-variant sm:block">
-              {user?.name}
-            </span>
-            <button
-              onClick={logout}
-              aria-label="Keluar"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high"
-            >
-              <span className="icon">logout</span>
-            </button>
-          </div>
+          <Link to="/me" aria-label="Akun" className="-mr-2 flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-2 text-on-surface-variant hover:bg-surface-container-high">
+            <span className="hidden max-w-32 truncate text-sm sm:block">{user?.name}</span>
+            <span className="icon" style={{ fontSize: 24 }}>account_circle</span>
+          </Link>
         </div>
       </header>
 
@@ -84,7 +96,7 @@ export function AppShell() {
         <Outlet />
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex rounded-t-[20px] bg-surface-container-lowest/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(162,58,0,0.06)] backdrop-blur-xl md:inset-x-auto md:bottom-4 md:left-1/2 md:w-[420px] md:-translate-x-1/2 md:rounded-full md:pb-0 md:shadow-[0_8px_24px_rgba(162,58,0,0.18)] lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex rounded-t-[20px] bg-surface-container-lowest/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_color-mix(in_srgb,var(--color-primary)_6%,transparent)] backdrop-blur-xl md:inset-x-auto md:bottom-4 md:left-1/2 md:w-[420px] md:-translate-x-1/2 md:rounded-full md:pb-0 md:shadow-[0_8px_24px_color-mix(in_srgb,var(--color-primary)_18%,transparent)] lg:hidden">
         {items.map((i) => (
           <NavLink
             key={i.to}

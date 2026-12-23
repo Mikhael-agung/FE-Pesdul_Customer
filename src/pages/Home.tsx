@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { useCart } from '../cart/CartContext';
 import { useCategories, useMenus } from '../hooks/useMenus';
 import { MenuCard } from '../components/MenuCard';
-import { SpiceSheet } from '../components/SpiceSheet';
+import { OptionSheet } from '../components/OptionSheet';
 import { rupiah } from '../lib/format';
-import { PromoCard, StatusBar } from '../components/HomeBanners';
+import { StatusBar } from '../components/HomeBanners';
 import type { Menu } from '../lib/types';
 
 const CATEGORY_ICONS: Record<string, string> = {
@@ -18,7 +18,7 @@ export default function Home() {
   const { lines, add, count, total } = useCart();
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | undefined>();
   const [searchText, setSearchText] = useState('');
-  const [spice, setSpice] = useState<Menu | null>(null);
+  const [choosingId, setChoosingId] = useState<number | null>(null);
 
   const categories = useCategories();
   const menus = useMenus();
@@ -34,7 +34,12 @@ export default function Home() {
   }, [menus.data, selectedCategoryId, searchText]);
 
   const inCart = (menuId: number) => lines.filter((cartLine) => cartLine.menu_id === menuId).reduce((totalQuantity, cartLine) => totalQuantity + cartLine.qty, 0);
-  const onAdd = (menuToAdd: Menu) => (menuToAdd.has_spice_level && menuToAdd.spice_levels.length ? setSpice(menuToAdd) : add(menuToAdd));
+  // Diambil dari data terbaru, supaya add-on yang habis saat sheet terbuka ikut nonaktif.
+  const choosing = menus.data?.find((menuItem) => menuItem.id === choosingId);
+  const onAdd = (menuToAdd: Menu) =>
+    (menuToAdd.has_spice_level && menuToAdd.spice_levels.length) || menuToAdd.addon_groups?.length
+      ? setChoosingId(menuToAdd.id)
+      : add(menuToAdd);
 
   const chip = (isActive: boolean) =>
     `flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold shadow-sm transition-all duration-200 active:scale-95 ${isActive ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface-variant'
@@ -43,7 +48,6 @@ export default function Home() {
   return (
     <div className="pb-20">
       <StatusBar />
-      <PromoCard />
       <div className="relative mb-3">
         <span className="icon pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary">search</span>
         <input
@@ -133,13 +137,13 @@ export default function Home() {
         </Link>
       )}
 
-      {spice && (
-        <SpiceSheet
-          menu={spice}
-          onClose={() => setSpice(null)}
-          onConfirm={(spiceLevel) => {
-            add(spice, spiceLevel);
-            setSpice(null);
+      {choosing && (
+        <OptionSheet
+          menu={choosing}
+          onClose={() => setChoosingId(null)}
+          onConfirm={(spiceLevel, addons) => {
+            add(choosing, spiceLevel, '', 1, addons);
+            setChoosingId(null);
           }}
         />
       )}

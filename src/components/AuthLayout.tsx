@@ -18,8 +18,8 @@ export function AuthLayout({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-dvh md:flex md:items-center md:justify-center md:p-8">
-      <main className="mx-auto w-full max-w-md px-4 pb-8 pt-6 md:rounded-3xl md:bg-surface-container-lowest md:p-8 md:shadow-lg">
+    <div className="flex min-h-dvh items-center justify-center md:p-8">
+      <main className="mx-auto w-full max-w-md px-4 py-8 md:rounded-3xl md:bg-surface-container-lowest md:p-8 md:shadow-lg">
         <div className="mb-5 flex flex-col items-center text-center">
           <img src="/logo-icon.svg" alt="" className="mb-3 h-16 w-16 drop-shadow-lg" />
           <h1 className="font-headline text-2xl font-extrabold tracking-tight">PESDUL'S</h1>

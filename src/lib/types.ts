@@ -3,6 +3,18 @@ export type OrderStatus = 'pending_payment' | 'paid' | 'cooking' | 'done' | 'pic
 
 export type Category = { id: number; name: string };
 
+export type Addon = { id: number; name: string; price: number; is_available: boolean | null };
+
+export type AddonGroup = {
+    id: number;
+    name: string;
+    min_select: number;
+    max_select: number;
+    addons: Addon[];
+};
+
+export type CartAddon = Pick<Addon, 'id' | 'name' | 'price'>;
+
 export type Menu = {
     id: number;
     name: string;
@@ -14,6 +26,7 @@ export type Menu = {
     spice_levels: number[];
     stock_remaining: number;
     is_available: boolean;
+    addon_groups?: AddonGroup[];
 };
 
 export type CartItemInput = {
@@ -21,6 +34,7 @@ export type CartItemInput = {
     qty: number;
     spice_level?: number | null;
     note?: string | null;
+    addon_ids?: number[];
 };
 
 export type OrderItem = {
@@ -30,6 +44,8 @@ export type OrderItem = {
     unit_price: number;
     spice_level: number | null;
     note: string | null;
+    addons?: { group_name: string; name: string; price: number }[];
+    subtotal?: number;
 };
 
 export type Payment = {

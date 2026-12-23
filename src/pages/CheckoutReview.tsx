@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCart } from '../cart/CartContext';
-import { api, parseError } from '../lib/api';
+import { lineTotal, useCart, type CartLine } from '../cart/CartContext';
+import { api, itemErrors, parseError } from '../lib/api';
+import { checkedSubtotal, useCartCheck } from '../hooks/useCartCheck';
 import { usePublicSettings } from '../hooks/usePublicSettings';
 import { PAYMENT_LABEL, rupiah, typeLabel } from '../lib/format';
 import type { Order, PaymentMethod } from '../lib/types';
@@ -13,14 +14,24 @@ const METHOD_META: Record<PaymentMethod, { icon: string; desc: string }> = {
   va: { icon: 'account_balance', desc: 'Transfer lewat nomor Virtual Account.' },
 };
 
+// Pesan pengganti untuk kode yang perlu dijelaskan dari sisi pelanggan. Kode lain memakai pesan BE.
+const ERROR_MESSAGE: Record<string, string> = {
+  PAYMENT_GATEWAY_ERROR: 'Pembayaran sedang tidak bisa diproses. Coba lagi sebentar lagi.',
+  ORDER_IN_PROGRESS: 'Pesanan lain sedang diproses. Coba lagi sebentar.',
+  ORDER_EXPIRED: 'Pesanan tertutup sebelum tagihan selesai dibuat. Coba lagi.',
+};
+
 export default function CheckoutReview() {
-  const { lines, orderType, total, toInput, clear } = useCart();
+  const { lines, orderType, total: localTotal, toInput, clear } = useCart();
+  const { outcome: check } = useCartCheck();
   const nav = useNavigate();
   const qc = useQueryClient();
-  const [err, setErr] = useState<{ message: string; code?: string } | null>(null);
+  const [err, setErr] = useState<{ message: string; code?: string; byItem: Record<number, string[]> } | null>(null);
   const [busy, setBusy] = useState(false);
   const {methods, ready: settingsReady, isError: settingsError, refetch: refetchSettings} = usePublicSettings();
   const [method, setMethod] = useState<PaymentMethod | null>(null);
+  // Bila pemeriksaan gagal, pakai perkiraan lokal: BE tetap menghitung ulang saat pesanan dibuat.
+  const total = check?.result?.total ?? localTotal;
   const lock = useRef(false); // BE tidak menangani dobel klik
   const placed = useRef(false); // pesanan sudah dibuat: jangan jalankan guard keranjang kosong
 
@@ -33,8 +44,13 @@ export default function CheckoutReview() {
   if (!lines.length) return <Navigate to="/cart" replace />;
   if (!orderType) return <Navigate to="/checkout/type" replace />;
 
+  const lineAmount = (line: CartLine, index: number) => {
+    const lineCheck = check?.result?.items[index];
+    return lineCheck ? checkedSubtotal(line, lineCheck) : lineTotal(line);
+  };
+
   const pay = async () => {
-    if (lock.current || !settingsReady || !chosen) return;
+    if (lock.current || !check || !settingsReady || !chosen) return;
     lock.current = true;
     setBusy(true);
     setErr(null);
@@ -50,11 +66,9 @@ export default function CheckoutReview() {
     } catch (e) {
       const p = parseError(e);
       setErr({
-        message:
-          p.code === 'PAYMENT_GATEWAY_ERROR'
-            ? 'Pembayaran sedang tidak bisa diproses. Coba lagi sebentar lagi.'
-            : p.message,
+        message: ERROR_MESSAGE[p.code ?? ''] ?? p.message,
         code: p.code,
+        byItem: itemErrors(p.errors),
       });
       lock.current = false;
       setBusy(false);
@@ -74,14 +88,16 @@ export default function CheckoutReview() {
       </div>
 
       <ul className="mb-3 divide-y divide-surface-container-high rounded-2xl bg-surface-container-lowest px-4 shadow-sm">
-        {lines.map((l) => (
-          <li key={l.key} className="flex justify-between gap-3 py-3 text-sm">
+        {lines.map((l, index) => (
+          <li key={l.key} data-testid="review-item" className="flex justify-between gap-3 py-3 text-sm">
             <div className="min-w-0">
               <p className="font-semibold">{l.qty}x {l.name}</p>
               {l.spice_level !== null && <p className="text-xs text-on-surface-variant">Pedas level {l.spice_level}</p>}
+              {l.addons.length > 0 && <p className="text-xs text-on-surface-variant">{l.addons.map((addon) => addon.name).join(', ')}</p>}
               {l.note && <p className="truncate text-xs text-on-surface-variant">"{l.note}"</p>}
+              {err?.byItem[index]?.map((message) => <p key={message} className="text-xs font-semibold text-error">{message}</p>)}
             </div>
-            <span className="shrink-0 font-semibold">{rupiah(l.qty * l.price)}</span>
+            <span className="shrink-0 font-semibold">{rupiah(lineAmount(l, index))}</span>
           </li>
         ))}
         <li className="flex justify-between py-3">
@@ -141,18 +157,20 @@ export default function CheckoutReview() {
       {err && (
         <div className="mb-3 rounded-lg bg-error-container p-3 text-xs text-on-error-container">
           <p>{err.message}</p>
-          {err.code === 'STOCK_INSUFFICIENT' && <Link to="/cart" className="mt-1 inline-block font-bold underline">Periksa keranjang</Link>}
+          {(err.code === 'STOCK_INSUFFICIENT' || Object.keys(err.byItem).length > 0) && <Link to="/cart" className="mt-1 inline-block font-bold underline">Periksa keranjang</Link>}
           {err.code === 'DINE_IN_FULL' && <Link to="/checkout/type" className="mt-1 inline-block font-bold underline">Ganti tipe pesanan</Link>}
         </div>
       )}
 
       <button
         onClick={pay}
-        disabled={busy || !settingsReady || !chosen}
+        disabled={busy || !check || !settingsReady || !chosen}
         className="flex h-12 w-full items-center justify-center rounded-xl bg-primary font-headline font-bold text-on-primary shadow-md disabled:opacity-60"
       >
         {busy
           ? 'Memproses...'
+          : !check
+            ? 'Memeriksa harga...'
           : chosen === 'cashier'
             ? `Pesan, bayar di kasir ${rupiah(total)}`
             : `Bayar ${rupiah(total)}`}

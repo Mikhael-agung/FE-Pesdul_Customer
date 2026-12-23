@@ -44,3 +44,13 @@ export function parseError(error: unknown): ApiError {
   // }
   return { message: 'Tidak bisa terhubung ke server.' };
 }
+
+/** Kelompokkan error `items.N.*` dari BE per urutan item. */
+export function itemErrors(errors: ApiError['errors'] = {}): Record<number, string[]> {
+  const byItem: Record<number, string[]> = {};
+  for (const [field, messages] of Object.entries(errors)) {
+    const index = /^items\.(\d+)\./.exec(field)?.[1];
+    if (index !== undefined) (byItem[Number(index)] ??= []).push(...messages);
+  }
+  return byItem;
+}

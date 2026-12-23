@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useCart } from '../cart/CartContext';
+import { AddonPicker } from '../components/AddonPicker';
 import { useMenus } from '../hooks/useMenus';
+import { addonsPrice, isSelectionComplete, pickAddons } from '../lib/addons';
 import { rupiah } from '../lib/format';
 
 const FALLBACK_IMAGE = '/default-menu.svg';
@@ -20,6 +22,7 @@ export default function MenuDetail() {
     const menu = menus.data?.find((menuItem) => menuItem.id === menuId);
 
     const [spiceChoice, setSpiceChoice] = useState<number | null>(null);
+    const [selectedAddons, setSelectedAddons] = useState<number[]>([]);
     const [qty, setQty] = useState(1);
     const [note, setNote] = useState('');
     const [showToast, setShowToast] = useState(false);
@@ -92,11 +95,14 @@ export default function MenuDetail() {
     const inCartTotal = lines.filter((line) => line.menu_id === menu.id).reduce((sum, line) => sum + line.qty, 0);
     const maxQty = Math.min(MAX_QTY, Math.max(0, menu.stock_remaining - inCartTotal));
     const canAdd = menu.is_available && maxQty > 0;
+    const addonGroups = menu.addon_groups ?? [];
+    const addons = pickAddons(addonGroups, selectedAddons);
+    const isComplete = isSelectionComplete(addonGroups, selectedAddons);
     const quantity = Math.min(qty, Math.max(maxQty, 1));
 
     const handleAdd = () => {
-        if (!canAdd) return;
-        add(menu, selectedSpice, note, quantity);
+        if (!canAdd || !isComplete) return;
+        add(menu, selectedSpice, note, quantity, addons);
         setQty(1);
         setShowToast(true);
         window.setTimeout(() => setShowToast(false), TOAST_DURATION_MS);
@@ -195,6 +201,8 @@ export default function MenuDetail() {
                     </section>
                 )}
 
+                <AddonPicker groups={addonGroups} selected={selectedAddons} onChange={setSelectedAddons} />
+
                 <section className="flex flex-col gap-1 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
                     <div className="flex items-center justify-between">
                         <label htmlFor="cooking-notes" className="font-headline text-base font-bold">Catatan Khusus</label>
@@ -241,12 +249,12 @@ export default function MenuDetail() {
                         </button>
                     </div>
                     <button
-                        disabled={!canAdd}
+                        disabled={!canAdd || !isComplete}
                         onClick={handleAdd}
                         className="flex min-h-[52px] flex-1 items-center justify-between rounded-xl bg-primary px-4 font-headline text-base font-bold text-on-primary shadow-md transition-all active:scale-[0.98] disabled:opacity-50"
                     >
                         <span>{!menu.is_available ? 'Habis' : maxQty === 0 ? 'Stok sudah di keranjang' : 'Tambah ke Pesanan'}</span>
-                        {canAdd && <span data-testid="detail-total">{rupiah(menu.price * quantity)}</span>}
+                        {canAdd && <span data-testid="detail-total">{rupiah((menu.price + addonsPrice(addons)) * quantity)}</span>}
                     </button>
                 </div>
             </div>

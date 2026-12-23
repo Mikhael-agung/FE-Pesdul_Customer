@@ -25,6 +25,7 @@ export function CartItem({
         <div className="min-w-0 flex-1">
           <h3 className="font-headline text-sm font-bold">{line.name}</h3>
           {line.spice_level !== null && <p className="text-xs text-on-surface-variant">Pedas level {line.spice_level}</p>}
+          {line.addons.length > 0 && <p className="text-xs text-on-surface-variant">{line.addons.map((addon) => addon.name).join(', ')}</p>}
           <p className="mt-1 font-headline text-sm font-bold">{rupiah(line.price)}</p>
         </div>
         <div className="flex items-center gap-1 self-start">

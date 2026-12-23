@@ -9,6 +9,22 @@ export const menus = [
   { id: 3, name: 'Soto', price: 20000, image_url: '', category: { id: 1, name: 'Makanan' }, has_spice_level: false, spice_levels: [], stock_remaining: 0, is_available: false },
 ];
 
+export const coffee = {
+  id: 4, name: 'Kopi Susu', price: 18000, image_url: '', category: { id: 2, name: 'Minuman' }, has_spice_level: false, spice_levels: [], stock_remaining: 20, is_available: true,
+  addon_groups: [
+    { id: 1, name: 'Ukuran', min_select: 1, max_select: 1, addons: [
+      { id: 11, name: 'Regular', price: 0, is_available: true },
+      { id: 12, name: 'Large', price: 5000, is_available: true },
+    ] },
+    { id: 2, name: 'Topping Minuman', min_select: 0, max_select: 2, addons: [
+      { id: 21, name: 'Boba', price: 4000, is_available: true },
+      { id: 22, name: 'Jelly', price: 3000, is_available: true },
+      { id: 23, name: 'Cheese Foam', price: 6000, is_available: true },
+      { id: 24, name: 'Pudding', price: 3000, is_available: false },
+    ] },
+  ],
+};
+
 type Reply = { status: number; json: object };
 export type SentItem = { menu_id: number; qty: number; addon_ids?: number[] };
 type Opts = {
@@ -52,7 +68,7 @@ export async function mockApi(page: Page, opts: Opts = {}) {
   await page.route(`${API}/cart/validate`, async (r) => {
     const items = r.request().postDataJSON().items as SentItem[];
     if (opts.validate) return r.fulfill(await opts.validate(items));
-    const price: Record<number, number> = { 1: 25000, 2: 5000 };
+    const price: Record<number, number> = { 1: 25000, 2: 5000, 4: 18000 };
     await r.fulfill(ok({ valid: true, total: items.reduce((s, i) => s + price[i.menu_id] * i.qty, 0), items: items.map((i) => ({ menu_id: i.menu_id, unit_price: price[i.menu_id], qty: i.qty, available: true, stock_remaining: 10, subtotal: price[i.menu_id] * i.qty, unavailable_addon_ids: [] })) }));
   });
   await page.route(`${API}/orders`, (r) => {

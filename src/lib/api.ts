@@ -19,11 +19,19 @@ api.interceptors.request.use((c) => {
   return c;
 });
 
+/** 401 untuk token lama tidak boleh mengeluarkan pelanggan yang sudah login lagi. */
+export function isCurrentSessionRejected(error: unknown): boolean {
+  if (!axios.isAxiosError(error) || error.response?.status !== 401) return false;
+  const authorizationHeader = error.config?.headers?.Authorization;
+  const tokenSentByFailedRequest = authorizationHeader ? String(authorizationHeader).replace(/^Bearer\s+/i, '') : null;
+  return tokenSentByFailedRequest === localStorage.getItem(TOKEN_KEY);
+}
+
 api.interceptors.response.use(
   (r) => r,
   (e) => {
     const isAuthCall = String(e.config?.url ?? '').startsWith('/auth/');
-    if (e.response?.status === 401 && !isAuthCall) {
+    if (!isAuthCall && isCurrentSessionRejected(e)) {
       localStorage.removeItem(TOKEN_KEY);
       window.location.href = '/login';
     }

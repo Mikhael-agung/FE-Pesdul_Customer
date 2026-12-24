@@ -62,6 +62,8 @@ export type PaymentMethodInfo = {id: PaymentMethod; label: string; enabled: bool
 
 export type PublicSettings = {
     dine_in_full: boolean;
+    /** null: cabang belum punya meja, jadi nomornya tidak ditanyakan. */
+    table_input: 'manual' | 'auto' | null;
     payment_methods: PaymentMethodInfo[];
 };
 

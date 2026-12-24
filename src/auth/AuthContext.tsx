@@ -5,8 +5,7 @@ import {
     useState,
     type ReactNode,
 } from "react";
-import axios from "axios";
-import { api, TOKEN_KEY } from "../lib/api";
+import { api, isCurrentSessionRejected, TOKEN_KEY } from "../lib/api";
 
 export type User = { id: number; name: string; identifier: string; google_linked?: boolean };
 
@@ -39,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .then((r) => setUser(r.data.data))
             .catch((e) => {
                 // Jaringan putus atau cabang tutup bukan alasan mengeluarkan akun.
-                if (axios.isAxiosError(e) && e.response?.status === 401) localStorage.removeItem(TOKEN_KEY);
+                if (isCurrentSessionRejected(e)) localStorage.removeItem(TOKEN_KEY);
             })
             .finally(() => setLoading(false));
     }, []);

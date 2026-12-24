@@ -7,7 +7,7 @@ import { checkedSubtotal, useCartCheck } from '../hooks/useCartCheck';
 import { useDineIn } from '../hooks/useDineIn';
 import { usePublicSettings } from '../hooks/usePublicSettings';
 import { useStore } from '../hooks/useStore';
-import { PAYMENT_LABEL, rupiah, tableLabel, typeLabel } from '../lib/format';
+import { PAYMENT_LABEL, rupiah, typeLabel } from '../lib/format';
 import type { Order, PaymentMethod } from '../lib/types';
 
 const METHOD_META: Record<PaymentMethod, { icon: string; desc: string }> = {
@@ -29,7 +29,7 @@ export default function CheckoutReview() {
   const { outcome: check } = useCartCheck();
   const nav = useNavigate();
   const { visit } = useStore();
-  const { isBlocked, isReady: isDineInKnown } = useDineIn();
+  const { isBlocked, isReady: isDineInKnown, mustType, isTableMissing, tableNumber, tableToken } = useDineIn();
   const qc = useQueryClient();
   const [err, setErr] = useState<{ message: string; code?: string; byItem: Record<number, string[]> } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,10 +47,12 @@ export default function CheckoutReview() {
 
   if (placed.current) return null;
   if (!lines.length) return <Navigate to="/cart" replace />;
-  if (!orderType || (orderType === 'dine_in' && isDineInKnown && isBlocked)) return <Navigate to="/checkout/type" replace />;
+  if (!orderType || (orderType === 'dine_in' && isDineInKnown && (isBlocked || isTableMissing))) return <Navigate to="/checkout/type" replace />;
 
   // Token hanya dikirim bila tipenya sama dengan QR-nya. Bawa pulang dari QR meja tetap boleh, tanpa nomor meja.
-  const table = visit.table?.order_type === orderType ? visit.table : null;
+  const isDineIn = orderType === 'dine_in';
+  const token = isDineIn ? tableToken : visit.table?.order_type === 'takeaway' ? visit.table.token : null;
+  const table = token ? { table_token: token } : isDineIn && tableNumber ? { table_number: tableNumber } : {};
 
   const lineAmount = (line: CartLine, index: number) => {
     const lineCheck = check?.result?.items[index];
@@ -63,7 +65,7 @@ export default function CheckoutReview() {
     setBusy(true);
     setErr(null);
     try {
-      const r = await api.post('/orders', { order_type: orderType, payment_method: chosen, items: toInput(), ...(table && { table_token: table.token }) });
+      const r = await api.post('/orders', { order_type: orderType, payment_method: chosen, items: toInput(), ...table });
       const order = r.data.data as Order;
       qc.setQueryData(['order', order.code], order);
       // navigate React Router bisa tertunda (transition), jadi tandai dulu agar guard tidak lompat ke /cart.
@@ -91,7 +93,8 @@ export default function CheckoutReview() {
       <div className="mb-3 flex items-center justify-between rounded-2xl bg-surface-container-lowest p-4 shadow-sm">
         <div>
           <p className="text-xs text-on-surface-variant">Tipe pesanan</p>
-          <p className="font-headline font-bold">{typeLabel(orderType)}{table?.number && `, ${tableLabel(table)}`}</p>
+          <p className="font-headline font-bold">{typeLabel(orderType)}{isDineIn && tableNumber && `, Meja ${tableNumber}`}</p>
+          {isDineIn && mustType && !tableNumber && <p className="text-xs text-on-surface-variant">Nomor meja diisi kasir saat pesanan discan.</p>}
           <p className="text-xs text-on-surface-variant">{visit.branch.name}</p>
         </div>
         <Link to="/checkout/type" className="text-sm font-bold text-primary">Ubah</Link>
@@ -168,13 +171,14 @@ export default function CheckoutReview() {
         <div className="mb-3 rounded-lg bg-error-container p-3 text-xs text-on-error-container">
           <p>{err.message}</p>
           {(err.code === 'STOCK_INSUFFICIENT' || Object.keys(err.byItem).length > 0) && <Link to="/cart" className="mt-1 inline-block font-bold underline">Periksa keranjang</Link>}
+          {err.code === 'TABLE_NUMBER_INVALID' && <Link to="/checkout/type" className="mt-1 inline-block font-bold underline">Ubah nomor meja</Link>}
           {err.code === 'DINE_IN_FULL' && <Link to="/checkout/type" className="mt-1 inline-block font-bold underline">Ganti tipe pesanan</Link>}
         </div>
       )}
 
       <button
         onClick={pay}
-        disabled={busy || !check || !settingsReady || !chosen}
+        disabled={busy || !check || !settingsReady || !chosen || (isDineIn && !isDineInKnown)}
         className="flex h-12 w-full items-center justify-center rounded-xl bg-primary font-headline font-bold text-on-primary shadow-md disabled:opacity-60"
       >
         {busy

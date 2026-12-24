@@ -1,0 +1,52 @@
+import { expect, test, type Page } from '@playwright/test';
+import { menus, mockApi, ok, seedSession } from './mocks';
+
+const API = '**/api/v1';
+const unauthenticated = { status: 401, json: { code: 'UNAUTHENTICATED', message: 'Belum login atau token tidak valid.' } };
+const token = (page: Page) => page.evaluate(() => localStorage.getItem('pesduls_token'));
+
+/** Request dengan token lama dijawab 401 setelah pelanggan login lagi, misalnya di tab lain. */
+for (const path of ['menus', 'auth/me']) {
+  test(`401 dari sesi lama di /${path} tidak mengeluarkan sesi baru`, async ({ page }) => {
+    await mockApi(page);
+    await seedSession(page);
+    let answerOldRequest = () => {};
+    const newLoginDone = new Promise<void>((resolve) => { answerOldRequest = resolve; });
+    await page.route(`${API}/${path}**`, async (r) => {
+      if (r.request().headers().authorization !== 'Bearer t') return r.fulfill(ok(path === 'menus' ? menus : { id: 1, name: 'Agung', identifier: 'a@a.com' }));
+      await newLoginDone;
+      return r.fulfill(unauthenticated);
+    });
+
+    const oldRequest = page.waitForRequest((request) => request.url().includes(`/api/v1/${path}`));
+    const oldAnswer = page.waitForResponse((response) => response.url().includes(`/api/v1/${path}`) && response.status() === 401);
+    await page.goto('/');
+    await oldRequest;
+    await page.evaluate(() => localStorage.setItem('pesduls_token', 'baru'));
+    answerOldRequest();
+    await oldAnswer;
+    await page.waitForTimeout(300);
+
+    expect(await token(page)).toBe('baru');
+  });
+}
+
+test('401 untuk sesi yang sedang dipakai tetap mengeluarkan pelanggan', async ({ page }) => {
+  await mockApi(page);
+  await seedSession(page);
+  await page.route(`${API}/menus**`, (r) => r.fulfill(unauthenticated));
+
+  await page.goto('/');
+
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test('halaman menu tidak menjanjikan jam buka atau waktu siap yang tidak diketahui', async ({ page }) => {
+  await mockApi(page);
+  await seedSession(page);
+
+  await page.goto('/');
+
+  await expect(page.getByTestId('menu-card')).toHaveCount(3);
+  await expect(page.getByText(/Pre-Order|Estimasi siap/)).toHaveCount(0);
+});

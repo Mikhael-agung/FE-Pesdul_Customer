@@ -104,14 +104,14 @@ test('BE lama tanpa payment_methods → hanya QRIS', async ({ page }) => {
 
 const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
-async function mockReceiptOrder(page: Page, status: string, item: object = {}) {
+async function mockReceiptOrder(page: Page, status: string, item: object = {}, extra: object = {}) {
   await mockApi(page);
   let orderType = 'takeaway';
   const order = () => ok({
     code: 'PSD-261123-0001', order_type: orderType, payment_method: 'qris', status, status_label: status, total: 55000,
     items: [{ menu_id: 1, name: 'Nasi Goreng', qty: 2, unit_price: 25000, spice_level: null, note: null, ...item }],
     qr_token: null, estimate_minutes: null, can_change_type: status === 'paid', type_logs: [], payment: null,
-    created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
+    created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), ...extra,
   });
   await page.route('**/api/v1/orders/PSD-261123-0001', (r) => r.fulfill(order()));
   await page.route('**/api/v1/orders/PSD-261123-0001/type', (r) => {
@@ -166,6 +166,20 @@ test('struk dimuat ulang setelah discan kasir', async ({ page }) => {
   await mockReceiptOrder(page, 'cooking');
   await page.clock.fastForward(11_000);
   await expect(page.getByText('Pesanan sedang dimasak')).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Struk/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Lihat Struk' })).toBeVisible();
+});
+
+test('struk dimuat ulang setelah mejanya diganti kasir', async ({ page }) => {
+  await page.clock.install();
+  await mockReceiptOrder(page, 'cooking', {}, { order_type: 'dine_in', table_number: 'A1' });
+  await page.goto('/orders/PSD-261123-0001');
+  await page.getByRole('button', { name: 'Lihat Struk' }).click();
+  await expect(page.getByRole('img', { name: /^Struk/ })).toBeVisible();
+
+  await mockReceiptOrder(page, 'cooking', {}, { order_type: 'dine_in', table_number: 'A2' });
+  await page.clock.fastForward(11_000);
+  await expect(page.getByText('Makan di Tempat, Meja A2')).toBeVisible();
   await expect(page.getByRole('img', { name: /^Struk/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Lihat Struk' })).toBeVisible();
 });

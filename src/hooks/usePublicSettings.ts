@@ -16,6 +16,7 @@ export const usePublicSettings = () => {
         ...q,
         ready,
         dineInFull: q.data?.dine_in_full ?? false,
+        tableInput: q.data?.table_input ?? null,
         methods: ready ? (q.data?.payment_methods ?? DEFAULT_METHODS) : [],
     };
 };

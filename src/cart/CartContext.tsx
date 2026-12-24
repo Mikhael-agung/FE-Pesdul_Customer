@@ -23,6 +23,9 @@ type Ctx = {
     lines: CartLine[];
     orderType: OrderType | null;
     setOrderType: (t: OrderType | null) => void;
+    /** Nomor meja yang diketik. undefined: belum ditanya, null: belum dapat meja. */
+    typedTable: string | null | undefined;
+    setTypedTable: (tableNumber: string | null) => void;
     add: (m: Menu, spice?: number | null, note?: string, qty?: number, addons?: CartAddon[]) => void;
     setQty: (key: string, qty: number) => void;
     setNote: (key: string, note: string) => void;
@@ -79,6 +82,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const scannedType = visit.table?.order_type ?? null;
     const [lines, setLines] = useState<CartLine[]>(() => load(storageKey));
     const [orderType, setOrderType] = useState<OrderType | null>(scannedType);
+    const [typedTable, setTypedTable] = useState<string | null>();
 
     useEffect(() => {
         try {
@@ -129,6 +133,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const clear = useCallback(() => {
         setLines([]);
         setOrderType(scannedType);
+        setTypedTable(undefined);
     }, [scannedType]);
 
     const value = useMemo<Ctx>(
@@ -136,6 +141,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
             lines,
             orderType,
             setOrderType,
+            typedTable,
+            setTypedTable,
             add,
             setQty,
             setNote,
@@ -152,7 +159,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
                     addon_ids: l.addons.map((addon) => addon.id),
                 })),
         }),
-        [lines, orderType, add, setQty, setNote, remove, clear],
+        [lines, orderType, typedTable, add, setQty, setNote, remove, clear],
     );
 
     return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -3,7 +3,6 @@ import { NavLink } from 'react-router-dom';
 import { useBrand } from '../hooks/useBrand';
 import { useStore } from '../hooks/useStore';
 import { DEFAULT_TAGLINE } from '../lib/branding';
-import { tableLabel } from '../lib/format';
 import { BrandHeading } from './BrandHeading';
 
 const tab = ({ isActive }: { isActive: boolean }) =>
@@ -29,7 +28,7 @@ export function AuthLayout({
       <main className="mx-auto w-full max-w-md px-4 py-8 md:rounded-3xl md:bg-surface-container-lowest md:p-8 md:shadow-lg">
         <BrandHeading>
           <p className={`mt-1 text-sm font-semibold text-primary wrap-anywhere ${isLoading ? 'invisible' : ''}`}>{company?.tagline || DEFAULT_TAGLINE}</p>
-          <p className="mt-1 text-xs text-on-surface-variant">{[visit.branch.name, tableLabel(visit.table)].filter(Boolean).join(', ')}</p>
+          <p className="mt-1 text-xs text-on-surface-variant">{visit.branch.name}{visit.table?.order_type === 'takeaway' && ', Bawa pulang'}</p>
         </BrandHeading>
 
         <div className="mb-4 flex rounded-xl bg-surface-container-high p-1">

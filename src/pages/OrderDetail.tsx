@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { QRCodeSVG } from 'qrcode.react';
@@ -6,8 +6,9 @@ import { Countdown } from '../components/Countdown';
 import { ReceiptCard } from '../components/ReceiptCard';
 import { StatusBadge } from '../components/StatusBadge';
 import { useOrder } from '../hooks/useOrder';
+import { usePublicSettings } from '../hooks/usePublicSettings';
 import { api, parseError } from '../lib/api';
-import { dateTime, rupiah, typeLabel } from '../lib/format';
+import { cleanTableNumber, dateTime, rupiah, typeLabel } from '../lib/format';
 import type { Order, OrderStatus, OrderType } from '../lib/types';
 
 const STEPS: { status: OrderStatus; label: string }[] = [
@@ -22,7 +23,9 @@ export default function OrderDetail() {
   const { code = '' } = useParams();
   const queryClient = useQueryClient();
   const orderQuery = useOrder(code, 10_000);
+  const { tableInput } = usePublicSettings();
   const [confirm, setConfirm] = useState(false);
+  const [tableNumber, setTableNumber] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [timedOut, setTimedOut] = useState(false);
@@ -36,16 +39,27 @@ export default function OrderDetail() {
 
   const other: OrderType = order.order_type === 'dine_in' ? 'takeaway' : 'dine_in';
 
-  const change = async () => {
+  const canGiveTable = other === 'dine_in' && tableInput !== null;
+
+  const cancelChange = () => {
+    setConfirm(false);
+    setTableNumber('');
+    setErr('');
+  };
+
+  const change = async (event: FormEvent) => {
+    event.preventDefault();
     setBusy(true);
     setErr('');
     try {
-      const response = await api.patch(`/orders/${code}/type`, { order_type: other });
+      const response = await api.patch(`/orders/${code}/type`, { order_type: other, ...(canGiveTable && tableNumber && { table_number: tableNumber }) });
       queryClient.setQueryData(['order', code], response.data.data as Order);
-      setConfirm(false);
+      cancelChange();
     } catch (caughtError) {
       const parsedError = parseError(caughtError);
       setErr(parsedError.message);
+      // Nomor meja salah: panelnya tetap terbuka supaya bisa langsung dibetulkan.
+      if (parsedError.code === 'TABLE_NUMBER_INVALID') return;
       setConfirm(false);
       queryClient.invalidateQueries({ queryKey: ['order', code] });
     } finally {
@@ -126,6 +140,9 @@ export default function OrderDetail() {
           </div>
           <p className="mt-3 text-xs text-on-surface-variant">Atau sebutkan kode pesanan</p>
           <p data-testid="order-code" className="font-headline text-lg font-extrabold tracking-wide">{order.code}</p>
+          {order.order_type === 'dine_in' && !order.table_number && tableInput !== null && (
+            <p className="mt-3 rounded-lg bg-surface-container p-3 text-xs">Sebutkan nomor mejamu ke kasir, supaya pesanan diantar ke meja yang benar.</p>
+          )}
         </div>
       )}
 
@@ -141,8 +158,8 @@ export default function OrderDetail() {
         <p className="mb-3 text-center text-xs text-on-surface-variant">Estimasi muncul setelah QR discan kasir.</p>
       )}
 
-      {/* key: struk memuat tipe pesanan dan nama kasir, jadi dimuat ulang bila tipe diganti atau pesanan discan */}
-      {currentStepIndex >= 0 && <ReceiptCard key={`${order.order_type}:${order.status === 'paid'}`} code={order.code} />}
+      {/* key: struk memuat tipe pesanan, meja, dan nama kasir, jadi dimuat ulang bila salah satunya berubah */}
+      {currentStepIndex >= 0 && <ReceiptCard key={`${order.order_type}:${order.table_number}:${order.status === 'paid'}`} code={order.code} />}
 
       {order.can_change_type && !isExpired && (
         <div className="mb-3 rounded-2xl bg-surface-container-lowest p-4 shadow-sm">
@@ -151,15 +168,31 @@ export default function OrderDetail() {
               Ganti ke {typeLabel(other)}
             </button>
           ) : (
-            <div>
+            <form onSubmit={change}>
               <p className="mb-3 text-sm">QR lama akan hangus dan diganti QR baru. Lanjut ganti ke <b>{typeLabel(other)}</b>?</p>
+              {canGiveTable && (
+                <div className="mb-3">
+                  <label htmlFor="table-number" className="text-sm font-bold">Nomor meja</label>
+                  <p id="table-number-hint" className="mb-2 text-xs text-on-surface-variant">Belum dapat meja? Kosongkan saja, nanti diisi kasir.</p>
+                  <input
+                    id="table-number"
+                    aria-describedby="table-number-hint"
+                    value={tableNumber}
+                    onChange={(changeEvent) => setTableNumber(cleanTableNumber(changeEvent.target.value))}
+                    placeholder="mis. A1"
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    className="h-12 w-full rounded-xl bg-surface-container-low px-4 text-center font-headline text-xl font-extrabold placeholder:font-normal placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                </div>
+              )}
               <div className="flex gap-2">
-                <button onClick={() => setConfirm(false)} className="h-10 flex-1 rounded-lg bg-surface-container-high text-sm font-semibold">Batal</button>
-                <button onClick={change} disabled={busy} className="h-10 flex-1 rounded-lg bg-primary text-sm font-bold text-on-primary disabled:opacity-60">
+                <button type="button" onClick={cancelChange} className="h-10 flex-1 rounded-lg bg-surface-container-high text-sm font-semibold">Batal</button>
+                <button type="submit" disabled={busy} className="h-10 flex-1 rounded-lg bg-primary text-sm font-bold text-on-primary disabled:opacity-60">
                   {busy ? 'Memproses...' : 'Ya, ganti'}
                 </button>
               </div>
-            </div>
+            </form>
           )}
         </div>
       )}

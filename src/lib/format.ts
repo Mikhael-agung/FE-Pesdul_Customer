@@ -34,3 +34,6 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 };
 
 export const isFinal = (s?: OrderStatus) => s === 'picked_up' || s === 'expired';
+
+/** Nomor meja disimpan huruf besar tanpa spasi. */
+export const cleanTableNumber = (typed: string) => typed.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 10);

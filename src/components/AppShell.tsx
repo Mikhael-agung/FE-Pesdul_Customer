@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useCart } from "../cart/CartContext";
+import { usePublicSettings } from "../hooks/usePublicSettings";
 import { useStore } from "../hooks/useStore";
 import { tableLabel } from "../lib/format";
 import { useBrand } from "../hooks/useBrand";
@@ -26,6 +27,9 @@ function CartBadge() {
 export function AppShell() {
   useLocation();
   const { visit, changeBranch } = useStore();
+  const { tableInput } = usePublicSettings();
+  // Di mode manual nomor dari QR meja tidak dipakai, jadi jangan ditampilkan seolah-olah berlaku.
+  const isTableShown = visit.table?.order_type === "takeaway" || tableInput === "auto";
   const { user } = useAuth();
   const { company, isLoading } = useBrand();
   const [isWordmark, setIsWordmark] = useState(false);
@@ -58,7 +62,7 @@ export function AppShell() {
             ) : (
               <span className="flex items-center gap-1.5">
                 <span className="truncate font-headline text-sm font-bold">{visit.branch.name}</span>
-                {visit.table && (
+                {visit.table && isTableShown && (
                   <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-on-primary">
                     {tableLabel(visit.table)}
                   </span>

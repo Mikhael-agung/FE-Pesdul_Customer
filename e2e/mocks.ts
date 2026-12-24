@@ -40,6 +40,8 @@ type Reply = { status: number; json: object };
 export type SentItem = { menu_id: number; qty: number; addon_ids?: number[] };
 type Opts = {
   dineInFull?: boolean;
+  /** Bawaan tes 'auto': nomor meja dari QR. */
+  tableInput?: 'manual' | 'auto' | null;
   method?: 'qris' | 'cashier';
   methods?: object[];
   menus?: object[];
@@ -72,6 +74,7 @@ export async function mockApi(page: Page, opts: Opts = {}) {
   await page.route(`${API}/menus**`, (r) => r.fulfill(ok(opts.menus ?? menus)));
   await page.route(`${API}/settings/public`, (r) => r.fulfill(ok({
     dine_in_full: !!opts.dineInFull,
+    table_input: opts.tableInput === undefined ? 'auto' : opts.tableInput,
     payment_methods: opts.methods ?? [
       { id: 'qris', label: 'QRIS', enabled: true },
       { id: 'cashier', label: 'Bayar di Kasir', enabled: true },

@@ -111,7 +111,7 @@ test('keranjang lama tanpa addons tetap terbaca', async ({ page }) => {
 
 test('pilihan yang jadi habis gugur', () => {
   const [size, topping] = coffee.addon_groups;
-  const soldOut = [{ ...size, addons: size.addons.map((a) => (a.id === 12 ? { ...a, is_available: false } : a)) }, topping];
+  const soldOut = [{ ...size, addons: size.addons.map((addon) => (addon.id === 12 ? { ...addon, is_available: false } : addon)) }, topping];
 
   expect(pickAddons([size, topping], [12])).toEqual([{ id: 12, name: 'Large', price: 5000 }]);
   expect(pickAddons(soldOut, [12])).toEqual([]);
@@ -120,7 +120,7 @@ test('pilihan yang jadi habis gugur', () => {
 
 test('add-on yang tersedia lagi tidak membuat pilihan melebihi batas', () => {
   const topping = coffee.addon_groups[1];
-  const withoutBoba = { ...topping, addons: topping.addons.map((a) => (a.id === 21 ? { ...a, is_available: false } : a)) };
+  const withoutBoba = { ...topping, addons: topping.addons.map((addon) => (addon.id === 21 ? { ...addon, is_available: false } : addon)) };
 
   // Boba dan Jelly dipilih, Boba habis, Cheese Foam dipilih, lalu Boba tersedia lagi.
   const selected = toggleAddon(withoutBoba, [21, 22], 23);

@@ -8,15 +8,15 @@ export const api = axios.create({
   headers: { Accept: 'application/json' },
 });
 
-api.interceptors.request.use((c) => {
-  const t = localStorage.getItem(TOKEN_KEY);
-  if (t) c.headers.Authorization = `Bearer ${t}`;
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   const visit = currentVisit();
   if (visit) {
-    c.headers['X-Company'] = visit.slug;
-    c.headers['X-Branch'] = visit.branch.code;
+    config.headers['X-Company'] = visit.slug;
+    config.headers['X-Branch'] = visit.branch.code;
   }
-  return c;
+  return config;
 });
 
 /** 401 untuk token lama tidak boleh mengeluarkan pelanggan yang sudah login lagi. */
@@ -28,19 +28,19 @@ export function isCurrentSessionRejected(error: unknown): boolean {
 }
 
 api.interceptors.response.use(
-  (r) => r,
-  (e) => {
-    const isAuthCall = String(e.config?.url ?? '').startsWith('/auth/');
-    if (!isAuthCall && isCurrentSessionRejected(e)) {
+  (response) => response,
+  (error) => {
+    const isAuthCall = String(error.config?.url ?? '').startsWith('/auth/');
+    if (!isAuthCall && isCurrentSessionRejected(error)) {
       localStorage.removeItem(TOKEN_KEY);
       window.location.href = '/login';
     }
     // Cabangnya ditutup saat aplikasi masih terbuka: pilih cabang lagi.
-    if (e.response?.data?.code === 'BRANCH_NOT_FOUND' && currentVisit()) {
+    if (error.response?.data?.code === 'BRANCH_NOT_FOUND' && currentVisit()) {
       forgetVisit();
       window.location.href = '/';
     }
-    return Promise.reject(e);
+    return Promise.reject(error);
   },
 );
 

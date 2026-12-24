@@ -15,7 +15,7 @@ const SPICE_LABELS: Record<number, string> = { 1: 'Sedang', 2: 'Mantap', 3: 'Nam
 export default function MenuDetail() {
     const { id } = useParams();
     const menuId = Number(id);
-    const nav = useNavigate();
+    const navigate = useNavigate();
     const location = useLocation();
     const { lines, add, count } = useCart();
     const menus = useMenus();
@@ -27,7 +27,7 @@ export default function MenuDetail() {
     const [note, setNote] = useState('');
     const [showToast, setShowToast] = useState(false);
 
-    const goBack = () => (location.key === 'default' ? nav('/') : nav(-1));
+    const goBack = () => (location.key === 'default' ? navigate('/') : navigate(-1));
 
     const header = (
         <header className="fixed inset-x-0 top-0 z-40 bg-surface/90 pt-[env(safe-area-inset-top)] shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl">
@@ -182,7 +182,7 @@ export default function MenuDetail() {
                                             }`}
                                     >
                                         <span className="mb-1 flex items-center justify-center">
-                                            {Array.from({ length: level }, (_, flameIndex) => (
+                                            {Array.from({ length: level }, (_unused, flameIndex) => (
                                                 <span
                                                     key={flameIndex}
                                                     className={`icon ${flameIndex > 0 ? '-ml-2' : ''}`}

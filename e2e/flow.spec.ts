@@ -94,7 +94,7 @@ test('bayar di kasir → langsung ke QR pesanan, tanpa layar QRIS', async ({ pag
 
 test('BE lama tanpa payment_methods → hanya QRIS', async ({ page }) => {
   await mockApi(page);
-  await page.route('**/api/v1/settings/public', (r) => r.fulfill(ok({ dine_in_full: false })));
+  await page.route('**/api/v1/settings/public', (route) => route.fulfill(ok({ dine_in_full: false })));
   await page.addInitScript(seedCart);
   await page.goto('/checkout/type');
   await page.getByRole('button', { name: /Bawa Pulang/ }).click();
@@ -113,12 +113,12 @@ async function mockReceiptOrder(page: Page, status: string, item: object = {}, e
     qr_token: null, estimate_minutes: null, can_change_type: status === 'paid', type_logs: [], payment: null,
     created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), ...extra,
   });
-  await page.route('**/api/v1/orders/PSD-261123-0001', (r) => r.fulfill(order()));
-  await page.route('**/api/v1/orders/PSD-261123-0001/type', (r) => {
-    orderType = r.request().postDataJSON().order_type;
-    return r.fulfill(order());
+  await page.route('**/api/v1/orders/PSD-261123-0001', (route) => route.fulfill(order()));
+  await page.route('**/api/v1/orders/PSD-261123-0001/type', (route) => {
+    orderType = route.request().postDataJSON().order_type;
+    return route.fulfill(order());
   });
-  await page.route('**/api/v1/orders/PSD-261123-0001/receipt**', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG_1PX }));
+  await page.route('**/api/v1/orders/PSD-261123-0001/receipt**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1PX }));
   await seedSession(page);
 }
 

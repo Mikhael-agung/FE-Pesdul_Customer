@@ -11,21 +11,21 @@ import type { Order } from "../lib/types";
 
 export default function Pay() {
   const { code = "" } = useParams();
-  const nav = useNavigate();
-  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const order = useOrder(code);
   const pending = order.data?.status === "pending_payment";
   const status = usePaymentStatus(code, !!pending && order.data?.payment_method !== "cashier");
-  const [msg, setMsg] = useState("");
+  const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
   // Status berubah dari polling: sinkronkan order, lalu pindah ke detail bila sudah dibayar.
-  const os = status.data?.order_status;
+  const orderStatus = status.data?.order_status;
   useEffect(() => {
-    if (!os || os === "pending_payment") return;
-    qc.invalidateQueries({ queryKey: ["order", code] });
-    if (os === "paid") nav(`/orders/${code}`, { replace: true });
-  }, [os, code, nav, qc]);
+    if (!orderStatus || orderStatus === "pending_payment") return;
+    queryClient.invalidateQueries({ queryKey: ["order", code] });
+    if (orderStatus === "paid") navigate(`/orders/${code}`, { replace: true });
+  }, [orderStatus, code, navigate, queryClient]);
 
   if (order.isLoading)
     return <p className="py-10 text-center text-sm">Memuat...</p>;
@@ -36,11 +36,11 @@ export default function Pay() {
       </p>
     );
 
-  const o = order.data;
-  if(o.payment_method === "cashier") return <Navigate to={`/orders/${code}`} replace />;
-  const pay = status.data?.payment ?? o.payment;
+  const currentOrder = order.data;
+  if(currentOrder.payment_method === "cashier") return <Navigate to={`/orders/${code}`} replace />;
+  const pay = status.data?.payment ?? currentOrder.payment;
 
-  if (o.status === "expired")
+  if (currentOrder.status === "expired")
     return (
       <div className="mx-auto flex max-w-xl flex-col items-center gap-3 py-16 text-center">
         <span className="icon text-error" style={{ fontSize: 56 }}>
@@ -77,14 +77,14 @@ export default function Pay() {
 
   const retry = async () => {
     setBusy(true);
-    setMsg("");
+    setMessage("");
     try {
-      const r = await api.post(`/orders/${code}/payment/retry`);
-      qc.setQueryData(["order", code], r.data.data as Order);
-      qc.invalidateQueries({ queryKey: ["pay-status", code] });
-    } catch (e) {
-      setMsg(parseError(e).message);
-      qc.invalidateQueries({ queryKey: ["order", code] });
+      const response = await api.post(`/orders/${code}/payment/retry`);
+      queryClient.setQueryData(["order", code], response.data.data as Order);
+      queryClient.invalidateQueries({ queryKey: ["pay-status", code] });
+    } catch (caughtError) {
+      setMessage(parseError(caughtError).message);
+      queryClient.invalidateQueries({ queryKey: ["order", code] });
     } finally {
       setBusy(false);
     }
@@ -96,15 +96,15 @@ export default function Pay() {
         Bayar dengan QRIS
       </h1>
       <p className="mt-1 text-xs text-on-surface-variant">
-        Kode pesanan {o.code}
+        Kode pesanan {currentOrder.code}
       </p>
 
       <div className="my-4 rounded-2xl bg-surface-container-lowest p-5 shadow-sm">
         <p className="text-xs text-on-surface-variant">Sisa waktu bayar</p>
         <p className="font-headline text-3xl font-extrabold">
           <Countdown
-            expiresAt={o.expires_at}
-            onExpire={() => qc.invalidateQueries({ queryKey: ["order", code] })}
+            expiresAt={currentOrder.expires_at}
+            onExpire={() => queryClient.invalidateQueries({ queryKey: ["order", code] })}
           />
         </p>
 
@@ -124,7 +124,7 @@ export default function Pay() {
 
         <p className="text-xs text-on-surface-variant">Total</p>
         <p className="font-headline text-xl font-extrabold">
-          {rupiah(o.total)}
+          {rupiah(currentOrder.total)}
         </p>
 
         {/* wajib hapus */} 
@@ -157,9 +157,9 @@ export default function Pay() {
         )}
       </div>
 
-      {msg && (
+      {message && (
         <p className="mb-3 rounded-lg bg-error-container p-3 text-xs text-on-error-container">
-          {msg}
+          {message}
         </p>
       )}
 

@@ -28,9 +28,9 @@ export function scannedAddress(): { slug: string; token: string | null } | null 
 
 type LastVisit = { company: string | null; visit: Visit };
 
-const read = <T,>(storage: 'sessionStorage' | 'localStorage', key: string): T | null => {
+const read = <Value,>(storage: 'sessionStorage' | 'localStorage', key: string): Value | null => {
   try {
-    return JSON.parse(window[storage].getItem(key) ?? 'null') as T | null;
+    return JSON.parse(window[storage].getItem(key) ?? 'null') as Value | null;
   } catch {
     return null;
   }

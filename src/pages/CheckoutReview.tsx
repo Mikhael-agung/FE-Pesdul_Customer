@@ -10,10 +10,10 @@ import { useStore } from '../hooks/useStore';
 import { PAYMENT_LABEL, rupiah, typeLabel } from '../lib/format';
 import type { Order, PaymentMethod } from '../lib/types';
 
-const METHOD_META: Record<PaymentMethod, { icon: string; desc: string }> = {
-  qris: { icon: 'qr_code_2', desc: 'Bayar sekarang dari app. Pesanan hangus bila tidak dibayar dalam 15 menit.' },
-  cashier: { icon: 'point_of_sale', desc: 'Bayar tunai atau di mesin kasir saat QR pesanan discan di restoran.' },
-  va: { icon: 'account_balance', desc: 'Transfer lewat nomor Virtual Account.' },
+const METHOD_META: Record<PaymentMethod, { icon: string; description: string }> = {
+  qris: { icon: 'qr_code_2', description: 'Bayar sekarang dari app. Pesanan hangus bila tidak dibayar dalam 15 menit.' },
+  cashier: { icon: 'point_of_sale', description: 'Bayar tunai atau di mesin kasir saat QR pesanan discan di restoran.' },
+  va: { icon: 'account_balance', description: 'Transfer lewat nomor Virtual Account.' },
 };
 
 // Pesan pengganti untuk kode yang perlu dijelaskan dari sisi pelanggan. Kode lain memakai pesan BE.
@@ -27,11 +27,11 @@ const ERROR_MESSAGE: Record<string, string> = {
 export default function CheckoutReview() {
   const { lines, orderType, total: localTotal, toInput, clear } = useCart();
   const { outcome: check } = useCartCheck();
-  const nav = useNavigate();
+  const navigate = useNavigate();
   const { visit } = useStore();
   const { isBlocked, isReady: isDineInKnown, mustType, isTableMissing, tableNumber, tableToken } = useDineIn();
-  const qc = useQueryClient();
-  const [err, setErr] = useState<{ message: string; code?: string; byItem: Record<number, string[]> } | null>(null);
+  const queryClient = useQueryClient();
+  const [error, setError] = useState<{ message: string; code?: string; byItem: Record<number, string[]> } | null>(null);
   const [busy, setBusy] = useState(false);
   const {methods, ready: settingsReady, isError: settingsError, refetch: refetchSettings} = usePublicSettings();
   const [method, setMethod] = useState<PaymentMethod | null>(null);
@@ -40,10 +40,10 @@ export default function CheckoutReview() {
   const lock = useRef(false); // BE tidak menangani dobel klik
   const placed = useRef(false); // pesanan sudah dibuat: jangan jalankan guard keranjang kosong
 
-  const enabled = methods.filter((m) => m.enabled);
+  const enabled = methods.filter((paymentMethod) => paymentMethod.enabled);
   // Pilihan awal: metode aktif pertama. Pilihan lama yang sudah dinonaktifkan BE dibuang.
   const chosen: PaymentMethod | null =
-    method && enabled.some((m) => m.id === method) ? method : (enabled[0]?.id ?? null);
+    method && enabled.some((paymentMethod) => paymentMethod.id === method) ? method : (enabled[0]?.id ?? null);
 
   if (placed.current) return null;
   if (!lines.length) return <Navigate to="/cart" replace />;
@@ -63,24 +63,24 @@ export default function CheckoutReview() {
     if (lock.current || !check || !settingsReady || !chosen) return;
     lock.current = true;
     setBusy(true);
-    setErr(null);
+    setError(null);
     try {
-      const r = await api.post('/orders', { order_type: orderType, payment_method: chosen, items: toInput(), ...table });
-      const order = r.data.data as Order;
-      qc.setQueryData(['order', order.code], order);
+      const response = await api.post('/orders', { order_type: orderType, payment_method: chosen, items: toInput(), ...table });
+      const order = response.data.data as Order;
+      queryClient.setQueryData(['order', order.code], order);
       // navigate React Router bisa tertunda (transition), jadi tandai dulu agar guard tidak lompat ke /cart.
       placed.current = true;
       // QRIS: layar tagihan. Bayar di kasir: langsung ke QR pesanan.
-      nav(chosen === 'cashier' ? `/orders/${order.code}` : `/orders/${order.code}/pay`, { replace: true });
+      navigate(chosen === 'cashier' ? `/orders/${order.code}` : `/orders/${order.code}/pay`, { replace: true });
       clear();
-    } catch (e) {
-      const p = parseError(e);
-      setErr({
-        message: ERROR_MESSAGE[p.code ?? ''] ?? p.message,
-        code: p.code,
-        byItem: itemErrors(p.errors),
+    } catch (caughtError) {
+      const parsedError = parseError(caughtError);
+      setError({
+        message: ERROR_MESSAGE[parsedError.code ?? ''] ?? parsedError.message,
+        code: parsedError.code,
+        byItem: itemErrors(parsedError.errors),
       });
-      if (p.code === 'DINE_IN_FULL') qc.invalidateQueries({ queryKey: ['settings-public'] });
+      if (parsedError.code === 'DINE_IN_FULL') queryClient.invalidateQueries({ queryKey: ['settings-public'] });
       lock.current = false;
       setBusy(false);
     }
@@ -101,16 +101,16 @@ export default function CheckoutReview() {
       </div>
 
       <ul className="mb-3 divide-y divide-surface-container-high rounded-2xl bg-surface-container-lowest px-4 shadow-sm">
-        {lines.map((l, index) => (
-          <li key={l.key} data-testid="review-item" className="flex justify-between gap-3 py-3 text-sm">
+        {lines.map((line, index) => (
+          <li key={line.key} data-testid="review-item" className="flex justify-between gap-3 py-3 text-sm">
             <div className="min-w-0">
-              <p className="font-semibold">{l.qty}x {l.name}</p>
-              {l.spice_level !== null && <p className="text-xs text-on-surface-variant">Pedas level {l.spice_level}</p>}
-              {l.addons.length > 0 && <p className="text-xs text-on-surface-variant">{l.addons.map((addon) => addon.name).join(', ')}</p>}
-              {l.note && <p className="truncate text-xs text-on-surface-variant">"{l.note}"</p>}
-              {err?.byItem[index]?.map((message) => <p key={message} className="text-xs font-semibold text-error">{message}</p>)}
+              <p className="font-semibold">{line.qty}x {line.name}</p>
+              {line.spice_level !== null && <p className="text-xs text-on-surface-variant">Pedas level {line.spice_level}</p>}
+              {line.addons.length > 0 && <p className="text-xs text-on-surface-variant">{line.addons.map((addon) => addon.name).join(', ')}</p>}
+              {line.note && <p className="truncate text-xs text-on-surface-variant">"{line.note}"</p>}
+              {error?.byItem[index]?.map((message) => <p key={message} className="text-xs font-semibold text-error">{message}</p>)}
             </div>
-            <span className="shrink-0 font-semibold">{rupiah(lineAmount(l, index))}</span>
+            <span className="shrink-0 font-semibold">{rupiah(lineAmount(line, index))}</span>
           </li>
         ))}
         <li className="flex justify-between py-3">
@@ -135,17 +135,17 @@ export default function CheckoutReview() {
         </div>
       )}
       <div role="radiogroup" aria-label="Metode pembayaran" className="mb-3 flex flex-col gap-2">
-        {methods.map((m) => {
-          const meta = METHOD_META[m.id];
-          const active = chosen === m.id;
+        {methods.map((paymentMethod) => {
+          const meta = METHOD_META[paymentMethod.id];
+          const active = chosen === paymentMethod.id;
           return (
             <button
-              key={m.id}
+              key={paymentMethod.id}
               type="button"
               role="radio"
               aria-checked={active}
-              disabled={!m.enabled || busy}
-              onClick={() => setMethod(m.id)}
+              disabled={!paymentMethod.enabled || busy}
+              onClick={() => setMethod(paymentMethod.id)}
               className={`flex items-center gap-3 rounded-2xl p-3 text-left shadow-sm disabled:opacity-50 ${
                 active ? 'bg-secondary-fixed ring-2 ring-primary' : 'bg-surface-container-lowest'
               }`}
@@ -155,10 +155,10 @@ export default function CheckoutReview() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-headline text-sm font-bold">
-                  {m.label || PAYMENT_LABEL[m.id]}
-                  {!m.enabled && ' (Segera hadir)'}
+                  {paymentMethod.label || PAYMENT_LABEL[paymentMethod.id]}
+                  {!paymentMethod.enabled && ' (Segera hadir)'}
                 </span>
-                <span className="block text-xs text-on-surface-variant">{meta.desc}</span>
+                <span className="block text-xs text-on-surface-variant">{meta.description}</span>
               </span>
               <span className="icon text-primary">{active ? 'radio_button_checked' : 'radio_button_unchecked'}</span>
             </button>
@@ -167,12 +167,12 @@ export default function CheckoutReview() {
       </div>
       <p className="mb-3 text-xs text-on-surface-variant">Harga akhir dihitung ulang oleh sistem.</p>
 
-      {err && (
+      {error && (
         <div className="mb-3 rounded-lg bg-error-container p-3 text-xs text-on-error-container">
-          <p>{err.message}</p>
-          {(err.code === 'STOCK_INSUFFICIENT' || Object.keys(err.byItem).length > 0) && <Link to="/cart" className="mt-1 inline-block font-bold underline">Periksa keranjang</Link>}
-          {err.code === 'TABLE_NUMBER_INVALID' && <Link to="/checkout/type" className="mt-1 inline-block font-bold underline">Ubah nomor meja</Link>}
-          {err.code === 'DINE_IN_FULL' && <Link to="/checkout/type" className="mt-1 inline-block font-bold underline">Ganti tipe pesanan</Link>}
+          <p>{error.message}</p>
+          {(error.code === 'STOCK_INSUFFICIENT' || Object.keys(error.byItem).length > 0) && <Link to="/cart" className="mt-1 inline-block font-bold underline">Periksa keranjang</Link>}
+          {error.code === 'TABLE_NUMBER_INVALID' && <Link to="/checkout/type" className="mt-1 inline-block font-bold underline">Ubah nomor meja</Link>}
+          {error.code === 'DINE_IN_FULL' && <Link to="/checkout/type" className="mt-1 inline-block font-bold underline">Ganti tipe pesanan</Link>}
         </div>
       )}
 

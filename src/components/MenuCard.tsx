@@ -7,12 +7,12 @@ type MenuCardProps = { menu: Menu; index: number; inCart: number; onAdd: () => v
 
 export function MenuCard({ menu, index, inCart, onAdd }: MenuCardProps) {
   const isOutOfStock = !menu.is_available;
-  const nav = useNavigate();
+  const navigate = useNavigate();
   return (
     <article
       data-testid="menu-card"
       style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
-      onClick={() => nav(`/menu/${menu.id}`)}
+      onClick={() => navigate(`/menu/${menu.id}`)}
       className=" animate-fade-up relative flex gap-3 overflow-hidden rounded-2xl bg-surface-container-lowest p-3 shadow-[0_4px_16px_-2px_rgba(232,89,12,0.06)] transition active:scale-[0.99] sm:flex-col cursor-pointer"
     >
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 sm:order-2">

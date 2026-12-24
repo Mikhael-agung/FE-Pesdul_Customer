@@ -26,7 +26,7 @@ export function OptionSheet({
                 role="dialog"
                 aria-label={`Pilihan ${menu.name}`}
                 className="flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-3xl bg-surface-container-lowest p-5 md:rounded-3xl"
-                onClick={(e) => e.stopPropagation()}
+                onClick={(event) => event.stopPropagation()}
             >
                 <h2 className="mb-3 font-headline text-lg font-extrabold">{menu.name}</h2>
                 <div className="-mx-5 mb-4 flex min-h-0 flex-col gap-3 overflow-y-auto px-5 pb-1">
@@ -34,15 +34,15 @@ export function OptionSheet({
                         <div>
                             <p className="mb-3 text-xs text-on-surface-variant">Pilih level pedas</p>
                             <div className="flex flex-wrap gap-2">
-                                {menu.spice_levels.map((l) => (
+                                {menu.spice_levels.map((spiceLevel) => (
                                     <button
-                                        key={l}
-                                        aria-pressed={level === l}
-                                        onClick={() => setLevel(l)}
-                                        className={`h-11 min-w-16 rounded-xl px-4 text-sm font-bold ${level === l ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface'
+                                        key={spiceLevel}
+                                        aria-pressed={level === spiceLevel}
+                                        onClick={() => setLevel(spiceLevel)}
+                                        className={`h-11 min-w-16 rounded-xl px-4 text-sm font-bold ${level === spiceLevel ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface'
                                             }`}
                                     >
-                                        Level {l}
+                                        Level {spiceLevel}
                                     </button>
                                 ))}
                             </div>

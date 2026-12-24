@@ -7,8 +7,8 @@ export const useWaitlist = () =>
   useQuery({
     queryKey: ['waitlist'],
     queryFn: async () => (await api.get('/waitlist')).data.data as WaitlistEntry | null,
-    refetchInterval: (q) => {
-      const status = q.state.data?.status;
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
       return status === 'called' ? 5000 : status === 'waiting' ? 10_000 : false;
     },
   });

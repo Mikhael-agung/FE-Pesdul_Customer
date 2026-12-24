@@ -6,7 +6,7 @@ import { rupiah } from '../lib/format';
 
 export default function Cart() {
   const { lines, orderType, setQty, setNote, total } = useCart();
-  const nav = useNavigate();
+  const navigate = useNavigate();
   const { outcome: current, retry } = useCartCheck(400);
 
   if (!lines.length)
@@ -18,23 +18,23 @@ export default function Cart() {
       </div>
     );
 
-  const res = current?.result;
+  const result = current?.result;
   const lineErrors = current?.lineErrors;
-  const menuQty = (menuId: number) => lines.reduce((sum, l) => sum + (l.menu_id === menuId ? l.qty : 0), 0);
+  const menuQty = (menuId: number) => lines.reduce((sum, line) => sum + (line.menu_id === menuId ? line.qty : 0), 0);
 
   return (
     <div className="mx-auto max-w-xl pb-6">
       <h1 className="mb-3 font-headline text-xl font-extrabold">Keranjang</h1>
       <ul className="flex flex-col gap-3">
-        {lines.map((l, index) => (
+        {lines.map((line, index) => (
           <CartItem
-            key={l.key}
-            line={l}
-            check={res?.items[index]}
-            menuQty={menuQty(l.menu_id)}
+            key={line.key}
+            line={line}
+            check={result?.items[index]}
+            menuQty={menuQty(line.menu_id)}
             errors={lineErrors?.[index]}
-            onQty={(q) => setQty(l.key, q)}
-            onNote={(n) => setNote(l.key, n)}
+            onQty={(qty) => setQty(line.key, qty)}
+            onNote={(note) => setNote(line.key, note)}
           />
         ))}
       </ul>
@@ -47,7 +47,7 @@ export default function Cart() {
 
       <div className="mt-4 flex items-center justify-between rounded-2xl bg-surface-container-lowest p-4 shadow-sm">
         <span className="text-sm text-on-surface-variant">Total</span>
-        <span data-testid="total" className="font-headline text-lg font-extrabold">{rupiah(res?.total ?? total)}</span>
+        <span data-testid="total" className="font-headline text-lg font-extrabold">{rupiah(result?.total ?? total)}</span>
       </div>
 
       {current?.error && !lineErrors ? (
@@ -59,8 +59,8 @@ export default function Cart() {
         </button>
       ) : (
         <button
-          disabled={!res?.valid}
-          onClick={() => nav(orderType ? '/checkout/review' : '/checkout/type')}
+          disabled={!result?.valid}
+          onClick={() => navigate(orderType ? '/checkout/review' : '/checkout/type')}
           className="mt-4 h-12 w-full rounded-xl bg-primary font-headline font-bold text-on-primary shadow-md disabled:opacity-50"
         >
           {current ? 'Lanjut ke Checkout' : 'Memeriksa stok...'}

@@ -6,15 +6,15 @@ import { GOOGLE_CLIENT_ID } from '../lib/google';
 
 export default function Account() {
   const { user, linkGoogle, logout } = useAuth();
-  const [err, setErr] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
   if (!user) return null;
 
   const link = async (credential: string) => {
-    setErr('');
+    setErrorMessage('');
     try {
       await linkGoogle(credential);
-    } catch (e) {
-      setErr(parseError(e).message);
+    } catch (caughtError) {
+      setErrorMessage(parseError(caughtError).message);
     }
   };
 
@@ -34,7 +34,7 @@ export default function Account() {
               <GoogleSignIn onCredential={link} />
             </>
           )}
-          {err && <p role="alert" className="mt-3 rounded-lg bg-error-container p-3 text-xs text-on-error-container">{err}</p>}
+          {errorMessage && <p role="alert" className="mt-3 rounded-lg bg-error-container p-3 text-xs text-on-error-container">{errorMessage}</p>}
         </section>
       )}
       <button onClick={logout} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-surface-container-high text-sm font-bold">

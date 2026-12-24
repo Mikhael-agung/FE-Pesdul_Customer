@@ -8,22 +8,22 @@ import { GoogleButton } from '../components/GoogleButton';
 
 export default function Login() {
   const { login } = useAuth();
-  const nav = useNavigate();
+  const navigate = useNavigate();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
-  const [err, setErr] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setErr('');
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setErrorMessage('');
     setBusy(true);
     try {
       await login(identifier.trim(), password);
-      nav('/', { replace: true });
-    } catch (x) {
-      const p = parseError(x);
-      setErr(p.code === 'UNAUTHENTICATED' ? 'Email/nomor HP atau kata sandi salah.' : p.message);
+      navigate('/', { replace: true });
+    } catch (caughtError) {
+      const parsedError = parseError(caughtError);
+      setErrorMessage(parsedError.code === 'UNAUTHENTICATED' ? 'Email/nomor HP atau kata sandi salah.' : parsedError.message);
     } finally {
       setBusy(false);
     }
@@ -42,7 +42,7 @@ export default function Login() {
           autoComplete="username"
           placeholder="08123456789 atau email@domain.com"
           value={identifier}
-          onChange={(e) => setIdentifier(e.target.value)}
+          onChange={(event) => setIdentifier(event.target.value)}
           required
         />
         <Field
@@ -53,11 +53,11 @@ export default function Login() {
           autoComplete="current-password"
           placeholder="Masukkan kata sandi"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(event) => setPassword(event.target.value)}
           required
         />
-        {err && (
-          <p className="rounded-lg bg-error-container p-3 text-xs text-on-error-container">{err}</p>
+        {errorMessage && (
+          <p className="rounded-lg bg-error-container p-3 text-xs text-on-error-container">{errorMessage}</p>
         )}
         <button
           type="submit"
@@ -67,7 +67,7 @@ export default function Login() {
         >
           {busy ? 'Memproses...' : 'Masuk Sekarang'}
         </button>
-        <GoogleButton onError={setErr} />
+        <GoogleButton onError={setErrorMessage} />
       </form>
     </AuthLayout>
   );

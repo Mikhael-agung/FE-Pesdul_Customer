@@ -7,18 +7,18 @@ const entry = (extra: object = {}) => ({ id: 'e1', number: 7, party_size: 3, sta
 
 async function mockWaitlist(page: Page, initial: object | null) {
   const state = { entry: initial, joined: [] as unknown[] };
-  await page.route(`${API}/waitlist`, (r) => {
-    const method = r.request().method();
+  await page.route(`${API}/waitlist`, (route) => {
+    const method = route.request().method();
     if (method === 'POST') {
-      state.joined.push(r.request().postDataJSON());
+      state.joined.push(route.request().postDataJSON());
       state.entry = entry();
-      return r.fulfill(ok(state.entry, 201));
+      return route.fulfill(ok(state.entry, 201));
     }
     if (method === 'DELETE') {
       state.entry = entry({ status: 'cancelled', position: null });
-      return r.fulfill({ status: 204 });
+      return route.fulfill({ status: 204 });
     }
-    return r.fulfill(ok(state.entry));
+    return route.fulfill(ok(state.entry));
   });
   return state;
 }
@@ -66,8 +66,8 @@ for (const [seat, isAllowed] of [['A1', true], ['A2', false]] as const)
   test(`penuh, dapat Meja ${seat}, scan Meja A1 → ${isAllowed ? 'boleh' : 'tidak boleh'} makan di tempat`, async ({ page }) => {
     await mockApi(page, { dineInFull: true });
     await mockWaitlist(page, entry({ status: 'seated', table_number: seat, position: null }));
-    await page.route(`${API}/companies/pesdul`, (r) => r.fulfill(ok({ name: 'Pesdul', slug: 'pesdul', logo_url: null, primary_color: null })));
-    await page.route(`${API}/companies/pesdul/tables/TOKEN`, (r) => r.fulfill(ok({ company: {}, branch: branch('01', 'Pusat'), order_type: 'dine_in', table: { number: 'A1' } })));
+    await page.route(`${API}/companies/pesdul`, (route) => route.fulfill(ok({ name: 'Pesdul', slug: 'pesdul', logo_url: null, primary_color: null })));
+    await page.route(`${API}/companies/pesdul/tables/TOKEN`, (route) => route.fulfill(ok({ company: {}, branch: branch('01', 'Pusat'), order_type: 'dine_in', table: { number: 'A1' } })));
     await seedSession(page, [line]);
     await page.goto('/pesdul?t=TOKEN');
     await page.getByRole('link', { name: /1 Menu/ }).click();

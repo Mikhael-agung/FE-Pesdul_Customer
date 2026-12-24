@@ -19,14 +19,14 @@ export type CartLine = {
 /** Perkiraan sebelum divalidasi BE. */
 export const lineTotal = (line: CartLine) => line.qty * (line.price + addonsPrice(line.addons));
 
-type Ctx = {
+type CartContextValue = {
     lines: CartLine[];
     orderType: OrderType | null;
-    setOrderType: (t: OrderType | null) => void;
+    setOrderType: (type: OrderType | null) => void;
     /** Nomor meja yang diketik. undefined: belum ditanya, null: belum dapat meja. */
     typedTable: string | null | undefined;
     setTypedTable: (tableNumber: string | null) => void;
-    add: (m: Menu, spice?: number | null, note?: string, qty?: number, addons?: CartAddon[]) => void;
+    add: (menu: Menu, spice?: number | null, note?: string, qty?: number, addons?: CartAddon[]) => void;
     setQty: (key: string, qty: number) => void;
     setNote: (key: string, note: string) => void;
     remove: (key: string) => void;
@@ -39,7 +39,7 @@ type Ctx = {
 /** Menu tiap usaha berbeda, jadi keranjangnya juga dipisah. */
 const cartKey = (slug: string) => (slug === DEFAULT_SLUG ? 'pesduls_cart' : `pesduls_cart:${slug}`);
 const MAX_QTY = 99;
-const CartContext = createContext<Ctx>(null!);
+const CartContext = createContext<CartContextValue>(null!);
 export const useCart = () => useContext(CartContext);
 
 function isValidAddon(value: unknown): value is CartAddon {
@@ -92,51 +92,51 @@ export function CartProvider({ children }: { children: ReactNode }) {
         }
     }, [lines, storageKey]);
 
-    const add: Ctx['add'] = useCallback((m, spice = null, note = '', qty = 1, addons = []) => {
-        const addonKey = addons.map((addon) => addon.id).sort((a, b) => a - b).join(',');
-        const key = `${m.id}:${spice ?? 0}${addonKey && `:${addonKey}`}`;
+    const add: CartContextValue['add'] = useCallback((menu, spice = null, note = '', qty = 1, addons = []) => {
+        const addonKey = addons.map((addon) => addon.id).sort((first, second) => first - second).join(',');
+        const key = `${menu.id}:${spice ?? 0}${addonKey && `:${addonKey}`}`;
         const cleanNote = note.trim().slice(0, 200);
-        setLines((ls) => {
-            const i = ls.findIndex((l) => l.key === key);
-            if (i >= 0) {
-                const c = [...ls];
-                c[i] = {
-                    ...c[i],
-                    qty: Math.min(MAX_QTY, c[i].qty + qty),
-                    price: m.price,
+        setLines((currentLines) => {
+            const lineIndex = currentLines.findIndex((line) => line.key === key);
+            if (lineIndex >= 0) {
+                const updatedLines = [...currentLines];
+                updatedLines[lineIndex] = {
+                    ...updatedLines[lineIndex],
+                    qty: Math.min(MAX_QTY, updatedLines[lineIndex].qty + qty),
+                    price: menu.price,
                     addons,
-                    note: cleanNote || c[i].note,
+                    note: cleanNote || updatedLines[lineIndex].note,
                 };
-                return c;
+                return updatedLines;
             }
             return [
-                ...ls,
-                { key, menu_id: m.id, name: m.name, price: m.price, image_url: m.image_url, qty: Math.min(MAX_QTY, qty), spice_level: spice, note: cleanNote, addons },
+                ...currentLines,
+                { key, menu_id: menu.id, name: menu.name, price: menu.price, image_url: menu.image_url, qty: Math.min(MAX_QTY, qty), spice_level: spice, note: cleanNote, addons },
             ];
         });
     }, []);
 
-    const setQty: Ctx['setQty'] = useCallback(
+    const setQty: CartContextValue['setQty'] = useCallback(
         (key, qty) =>
-            setLines((ls) =>
+            setLines((currentLines) =>
                 qty <= 0
-                    ? ls.filter((l) => l.key !== key)
-                    : ls.map((l) => (l.key === key ? { ...l, qty: Math.min(MAX_QTY, qty) } : l)),
+                    ? currentLines.filter((line) => line.key !== key)
+                    : currentLines.map((line) => (line.key === key ? { ...line, qty: Math.min(MAX_QTY, qty) } : line)),
             ),
         [],
     );
-    const setNote: Ctx['setNote'] = useCallback(
-        (key, note) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, note: note.slice(0, 200) } : l))),
+    const setNote: CartContextValue['setNote'] = useCallback(
+        (key, note) => setLines((currentLines) => currentLines.map((line) => (line.key === key ? { ...line, note: note.slice(0, 200) } : line))),
         [],
     );
-    const remove = useCallback((key: string) => setLines((ls) => ls.filter((l) => l.key !== key)), []);
+    const remove = useCallback((key: string) => setLines((currentLines) => currentLines.filter((line) => line.key !== key)), []);
     const clear = useCallback(() => {
         setLines([]);
         setOrderType(scannedType);
         setTypedTable(undefined);
     }, [scannedType]);
 
-    const value = useMemo<Ctx>(
+    const value = useMemo<CartContextValue>(
         () => ({
             lines,
             orderType,
@@ -148,15 +148,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
             setNote,
             remove,
             clear,
-            count: lines.reduce((s, l) => s + l.qty, 0),
-            total: lines.reduce((s, l) => s + lineTotal(l), 0),
+            count: lines.reduce((sum, line) => sum + line.qty, 0),
+            total: lines.reduce((sum, line) => sum + lineTotal(line), 0),
             toInput: () =>
-                lines.map((l) => ({
-                    menu_id: l.menu_id,
-                    qty: l.qty,
-                    spice_level: l.spice_level,
-                    note: l.note.trim() || null,
-                    addon_ids: l.addons.map((addon) => addon.id),
+                lines.map((line) => ({
+                    menu_id: line.menu_id,
+                    qty: line.qty,
+                    spice_level: line.spice_level,
+                    note: line.note.trim() || null,
+                    addon_ids: line.addons.map((addon) => addon.id),
                 })),
         }),
         [lines, orderType, typedTable, add, setQty, setNote, remove, clear],

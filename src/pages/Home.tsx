@@ -83,7 +83,7 @@ export default function Home() {
       </div>
       {menus.isLoading && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 4 }, (_, skeletonIndex) => (
+          {Array.from({ length: 4 }, (_unused, skeletonIndex) => (
             <div key={skeletonIndex} className="h-30 animate-pulse rounded-2xl bg-surface-container-low" />
           ))}
         </div>

@@ -6,15 +6,15 @@ import { useStore } from '../hooks/useStore';
 import { cleanTableNumber } from '../lib/format';
 import type { OrderType } from '../lib/types';
 
-const OPTS: { v: OrderType; icon: string; title: string; desc: string }[] = [
-  { v: 'dine_in', icon: 'restaurant', title: 'Makan di Tempat', desc: 'Makan langsung di restoran.' },
-  { v: 'takeaway', icon: 'takeout_dining', title: 'Bawa Pulang', desc: 'Ambil pesanan, makan di mana saja.' },
+const TYPE_OPTIONS: { type: OrderType; icon: string; title: string; description: string }[] = [
+  { type: 'dine_in', icon: 'restaurant', title: 'Makan di Tempat', description: 'Makan langsung di restoran.' },
+  { type: 'takeaway', icon: 'takeout_dining', title: 'Bawa Pulang', description: 'Ambil pesanan, makan di mana saja.' },
 ];
 
 function TableNumberForm({ initial, onAnswer }: { initial: string; onAnswer: (tableNumber: string | null) => void }) {
   const [number, setNumber] = useState(initial);
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
     if (number) onAnswer(number);
   };
   return (
@@ -25,7 +25,7 @@ function TableNumberForm({ initial, onAnswer }: { initial: string; onAnswer: (ta
         id="table-number"
         aria-describedby="table-number-hint"
         value={number}
-        onChange={(e) => setNumber(cleanTableNumber(e.target.value))}
+        onChange={(event) => setNumber(cleanTableNumber(event.target.value))}
         placeholder="mis. A1"
         autoFocus
         autoComplete="off"
@@ -41,20 +41,20 @@ function TableNumberForm({ initial, onAnswer }: { initial: string; onAnswer: (ta
 
 export default function CheckoutType() {
   const { lines, orderType, setOrderType, setTypedTable } = useCart();
-  const nav = useNavigate();
+  const navigate = useNavigate();
   const { visit } = useStore();
   const { isFull, isBlocked: full, entry, isReady, mustType, suggestedTable, tableNumber } = useDineIn();
   // Makan di tempat butuh nomor meja, dan QR takeaway tidak punya.
-  const options = visit.table?.order_type === 'takeaway' ? OPTS.filter((o) => o.v === 'takeaway') : OPTS;
+  const options = visit.table?.order_type === 'takeaway' ? TYPE_OPTIONS.filter((option) => option.type === 'takeaway') : TYPE_OPTIONS;
   const isWaiting = entry?.status === 'waiting' || entry?.status === 'called' || entry?.status === 'seated';
 
   if (!lines.length) return <Navigate to="/cart" replace />;
 
-  const pick = (v: OrderType) => {
-    if (v === 'dine_in' && full) return;
-    setOrderType(v);
-    if (v === 'dine_in' && mustType) return;
-    nav('/checkout/review');
+  const pick = (type: OrderType) => {
+    if (type === 'dine_in' && full) return;
+    setOrderType(type);
+    if (type === 'dine_in' && mustType) return;
+    navigate('/checkout/review');
   };
   const isAskingTable = orderType === 'dine_in' && isReady && mustType && !full && options.length > 1;
 
@@ -73,23 +73,23 @@ export default function CheckoutType() {
       {isFull && !full && <p className="mb-3 rounded-lg bg-secondary-fixed p-3 text-xs">Meja {tableNumber} sudah disiapkan untukmu.</p>}
       {options.length === 1 && <p className="mb-3 rounded-lg bg-surface-container p-3 text-xs">Kamu men-scan QR bawa pulang. Untuk makan di tempat, scan QR yang ada di meja.</p>}
       <div className="flex flex-col gap-3">
-        {options.map((o) => {
-          const off = o.v === 'dine_in' && full;
+        {options.map((option) => {
+          const off = option.type === 'dine_in' && full;
           return (
             <button
-              key={o.v}
+              key={option.type}
               disabled={off}
-              onClick={() => pick(o.v)}
+              onClick={() => pick(option.type)}
               className={`flex items-center gap-4 rounded-2xl p-4 text-left shadow-sm disabled:opacity-50 ${
-                orderType === o.v ? 'bg-secondary-fixed ring-2 ring-primary' : 'bg-surface-container-lowest'
+                orderType === option.type ? 'bg-secondary-fixed ring-2 ring-primary' : 'bg-surface-container-lowest'
               }`}
             >
               <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-on-primary">
-                <span className="icon" style={{ fontSize: 26 }}>{o.icon}</span>
+                <span className="icon" style={{ fontSize: 26 }}>{option.icon}</span>
               </span>
               <span>
-                <span className="block font-headline font-bold">{o.title}{off && ' (Penuh)'}</span>
-                <span className="text-xs text-on-surface-variant">{o.v === 'dine_in' && !mustType && tableNumber ? `Kamu di Meja ${tableNumber}.` : o.desc}</span>
+                <span className="block font-headline font-bold">{option.title}{off && ' (Penuh)'}</span>
+                <span className="text-xs text-on-surface-variant">{option.type === 'dine_in' && !mustType && tableNumber ? `Kamu di Meja ${tableNumber}.` : option.description}</span>
               </span>
             </button>
           );
@@ -99,7 +99,7 @@ export default function CheckoutType() {
             initial={suggestedTable}
             onAnswer={(answer) => {
               setTypedTable(answer);
-              nav('/checkout/review');
+              navigate('/checkout/review');
             }}
           />
         )}

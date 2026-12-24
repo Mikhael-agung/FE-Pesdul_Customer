@@ -9,11 +9,11 @@ import { api, isCurrentSessionRejected, TOKEN_KEY } from "../lib/api";
 
 export type User = { id: number; name: string; identifier: string; google_linked?: boolean };
 
-type Ctx = {
+type AuthContextValue = {
     user: User | null;
     loading: boolean;
     login: (identifier: string, password: string) => Promise<void>;
-    register: (p: {
+    register: (details: {
         name: string;
         identifier: string;
         password: string;
@@ -24,7 +24,7 @@ type Ctx = {
     logout: () => Promise<void>;
 };
 
-const AuthContext = createContext<Ctx>(null!);
+const AuthContext = createContext<AuthContextValue>(null!);
 export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -35,37 +35,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!localStorage.getItem(TOKEN_KEY)) return;
         api
             .get("/auth/me")
-            .then((r) => setUser(r.data.data))
-            .catch((e) => {
+            .then((response) => setUser(response.data.data))
+            .catch((error) => {
                 // Jaringan putus atau cabang tutup bukan alasan mengeluarkan akun.
-                if (isCurrentSessionRejected(e)) localStorage.removeItem(TOKEN_KEY);
+                if (isCurrentSessionRejected(error)) localStorage.removeItem(TOKEN_KEY);
             })
             .finally(() => setLoading(false));
     }, []);
 
-    const save = (d: { user: User; token: string }) => {
-        localStorage.setItem(TOKEN_KEY, d.token);
-        setUser(d.user);
+    const save = (session: { user: User; token: string }) => {
+        localStorage.setItem(TOKEN_KEY, session.token);
+        setUser(session.user);
     };
 
-    const login: Ctx["login"] = async (identifier, password) => {
-        const r = await api.post("/auth/login", { identifier, password });
-        save(r.data.data);
+    const login: AuthContextValue["login"] = async (identifier, password) => {
+        const response = await api.post("/auth/login", { identifier, password });
+        save(response.data.data);
     };
 
-    const register: Ctx["register"] = async (p) => {
-        const r = await api.post("/auth/register", p);
-        save(r.data.data);
+    const register: AuthContextValue["register"] = async (details) => {
+        const response = await api.post("/auth/register", details);
+        save(response.data.data);
     };
 
-    const loginGoogle: Ctx['loginGoogle'] = async (id_token) => { 
-        const r = await api.post('/auth/google', {id_token});
-        save(r.data.data);
+    const loginGoogle: AuthContextValue['loginGoogle'] = async (id_token) => { 
+        const response = await api.post('/auth/google', {id_token});
+        save(response.data.data);
     };
 
-    const linkGoogle: Ctx['linkGoogle'] = async (id_token) => {
-        const r = await api.post('/auth/google/link', { id_token });
-        setUser(r.data.data);
+    const linkGoogle: AuthContextValue['linkGoogle'] = async (id_token) => {
+        const response = await api.post('/auth/google/link', { id_token });
+        setUser(response.data.data);
     };
 
     const logout = async () => {

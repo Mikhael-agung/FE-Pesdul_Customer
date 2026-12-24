@@ -6,17 +6,17 @@ import type { PaymentMethodInfo, PublicSettings } from '../lib/types';
 const DEFAULT_METHODS: PaymentMethodInfo[] = [{ id: 'qris', label: 'QRIS', enabled: true }];
 
 export const usePublicSettings = () => {
-    const q = useQuery({
+    const settingsQuery = useQuery({
         queryKey: ['settings-public'],
         queryFn: async () => (await api.get('/settings/public')).data.data as PublicSettings,
         staleTime: 60_000,
     });
-    const ready = q.isSuccess;
+    const ready = settingsQuery.isSuccess;
     return {
-        ...q,
+        ...settingsQuery,
         ready,
-        dineInFull: q.data?.dine_in_full ?? false,
-        tableInput: q.data?.table_input ?? null,
-        methods: ready ? (q.data?.payment_methods ?? DEFAULT_METHODS) : [],
+        dineInFull: settingsQuery.data?.dine_in_full ?? false,
+        tableInput: settingsQuery.data?.table_input ?? null,
+        methods: ready ? (settingsQuery.data?.payment_methods ?? DEFAULT_METHODS) : [],
     };
 };

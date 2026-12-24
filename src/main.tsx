@@ -10,7 +10,7 @@ import './index.css';
 import { StoreProvider } from './context/StoreProvider';
 import { BrandProvider } from './context/BrandProvider';
 
-const qc = new QueryClient({
+const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true, staleTime: 15_000 } },
 });
 
@@ -18,7 +18,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrandProvider>
       <Splash>
-        <QueryClientProvider client={qc}>
+        <QueryClientProvider client={queryClient}>
           <BrowserRouter>
             <StoreProvider>
               <AuthProvider>

@@ -8,27 +8,27 @@ import { GoogleButton } from '../components/GoogleButton';
 
 export default function Register() {
   const { register } = useAuth();
-  const nav = useNavigate();
-  const [f, setF] = useState({ name: '', identifier: '', password: '', password_confirmation: '' });
-  const [errs, setErrs] = useState<Record<string, string[]>>({});
-  const [msg, setMsg] = useState('');
+  const navigate = useNavigate();
+  const [form, setForm] = useState({ name: '', identifier: '', password: '', password_confirmation: '' });
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setF((s) => ({ ...s, [k]: e.target.value }));
+  const set = (field: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((current) => ({ ...current, [field]: event.target.value }));
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrs({});
-    setMsg('');
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setFieldErrors({});
+    setMessage('');
     setBusy(true);
     try {
-      await register({...f, name: f.name.trim(), identifier: f.identifier.trim() });
-      nav('/', { replace: true });
-    } catch (x) {
-      const p = parseError(x);
-      setErrs(p.errors ?? {});
-      if (!p.errors) setMsg(p.message);
+      await register({...form, name: form.name.trim(), identifier: form.identifier.trim() });
+      navigate('/', { replace: true });
+    } catch (caughtError) {
+      const parsedError = parseError(caughtError);
+      setFieldErrors(parsedError.errors ?? {});
+      if (!parsedError.errors) setMessage(parsedError.message);
     } finally {
       setBusy(false);
     }
@@ -38,19 +38,19 @@ export default function Register() {
     <AuthLayout title="Buat Akun Baru" subtitle="Daftar sekali, pesan tanpa antre kapan saja.">
       <form onSubmit={submit} className="flex flex-col gap-4">
         <Field id="name" label="Nama" icon="person" maxLength={100} autoComplete="name" placeholder="Nama lengkap"
-          value={f.name} onChange={set('name')} error={errs.name?.[0]} required />
+          value={form.name} onChange={set('name')} error={fieldErrors.name?.[0]} required />
         <Field id="identifier" label="Nomor HP atau Email" maxLength={100} icon="alternate_email" autoComplete="username"
-          placeholder="08123456789 atau email@domain.com" value={f.identifier}
-          onChange={set('identifier')} error={errs.identifier?.[0]} required />
+          placeholder="08123456789 atau email@domain.com" value={form.identifier}
+          onChange={set('identifier')} error={fieldErrors.identifier?.[0]} required />
         <Field id="password" label="Kata Sandi" icon="lock" maxLength={72} type="password" autoComplete="new-password"
-          placeholder="Minimal 8 karakter" value={f.password} onChange={set('password')}
-          error={errs.password?.[0]} required minLength={8} />
+          placeholder="Minimal 8 karakter" value={form.password} onChange={set('password')}
+          error={fieldErrors.password?.[0]} required minLength={8} />
         <Field id="password_confirmation" label="Ulangi Kata Sandi" icon="lock" type="password"
           autoComplete="new-password" placeholder="Ketik ulang kata sandi"
-          value={f.password_confirmation} onChange={set('password_confirmation')}
-          error={errs.password_confirmation?.[0]} required />
-        {msg && (
-          <p className="rounded-lg bg-error-container p-3 text-xs text-on-error-container">{msg}</p>
+          value={form.password_confirmation} onChange={set('password_confirmation')}
+          error={fieldErrors.password_confirmation?.[0]} required />
+        {message && (
+          <p className="rounded-lg bg-error-container p-3 text-xs text-on-error-container">{message}</p>
         )}
         <button
           type="submit"
@@ -60,7 +60,7 @@ export default function Register() {
         >
           {busy ? 'Memproses...' : 'Daftar Sekarang'}
         </button>
-        <GoogleButton onError={setMsg} />
+        <GoogleButton onError={setMessage} />
       </form>
     </AuthLayout>
   );

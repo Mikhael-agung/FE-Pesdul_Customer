@@ -71,11 +71,11 @@ export function AppShell() {
             )}
           </div>
           <nav className="hidden items-center gap-1 lg:flex">
-            {items.map((i) => (
+            {items.map((item) => (
               <NavLink
-                key={i.to}
-                to={i.to}
-                end={i.end}
+                key={item.to}
+                to={item.to}
+                end={item.end}
                 className={({ isActive }) =>
                   `relative flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold ${isActive
                     ? "bg-secondary-fixed text-primary"
@@ -83,9 +83,9 @@ export function AppShell() {
                   }`
                 }
               >
-                <span className="icon">{i.icon}</span>
-                {i.label}
-                {i.to === "/cart" && <CartBadge />}
+                <span className="icon">{item.icon}</span>
+                {item.label}
+                {item.to === "/cart" && <CartBadge />}
               </NavLink>
             ))}
           </nav>
@@ -101,11 +101,11 @@ export function AppShell() {
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 flex rounded-t-[20px] bg-surface-container-lowest/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_color-mix(in_srgb,var(--color-primary)_6%,transparent)] backdrop-blur-xl md:inset-x-auto md:bottom-4 md:left-1/2 md:w-[420px] md:-translate-x-1/2 md:rounded-full md:pb-0 md:shadow-[0_8px_24px_color-mix(in_srgb,var(--color-primary)_18%,transparent)] lg:hidden">
-        {items.map((i) => (
+        {items.map((item) => (
           <NavLink
-            key={i.to}
-            to={i.to}
-            end={i.end}
+            key={item.to}
+            to={item.to}
+            end={item.end}
             className={({ isActive }) =>
   `flex h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] transition-colors ${
     isActive ? 'font-bold text-primary' : 'font-semibold text-on-surface-variant'
@@ -114,11 +114,11 @@ export function AppShell() {
           >
             <span className="relative">
               <span className="icon" style={{ fontSize: 24 }}>
-                {i.icon}
+                {item.icon}
               </span>
-              {i.to === "/cart" && <CartBadge />}
+              {item.to === "/cart" && <CartBadge />}
             </span>
-            {i.label}
+            {item.label}
           </NavLink>
         ))}
       </nav>

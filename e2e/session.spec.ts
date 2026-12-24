@@ -12,10 +12,10 @@ for (const path of ['menus', 'auth/me']) {
     await seedSession(page);
     let answerOldRequest = () => {};
     const newLoginDone = new Promise<void>((resolve) => { answerOldRequest = resolve; });
-    await page.route(`${API}/${path}**`, async (r) => {
-      if (r.request().headers().authorization !== 'Bearer t') return r.fulfill(ok(path === 'menus' ? menus : { id: 1, name: 'Agung', identifier: 'a@a.com' }));
+    await page.route(`${API}/${path}**`, async (route) => {
+      if (route.request().headers().authorization !== 'Bearer t') return route.fulfill(ok(path === 'menus' ? menus : { id: 1, name: 'Agung', identifier: 'a@a.com' }));
       await newLoginDone;
-      return r.fulfill(unauthenticated);
+      return route.fulfill(unauthenticated);
     });
 
     const oldRequest = page.waitForRequest((request) => request.url().includes(`/api/v1/${path}`));
@@ -34,7 +34,7 @@ for (const path of ['menus', 'auth/me']) {
 test('401 untuk sesi yang sedang dipakai tetap mengeluarkan pelanggan', async ({ page }) => {
   await mockApi(page);
   await seedSession(page);
-  await page.route(`${API}/menus**`, (r) => r.fulfill(unauthenticated));
+  await page.route(`${API}/menus**`, (route) => route.fulfill(unauthenticated));
 
   await page.goto('/');
 

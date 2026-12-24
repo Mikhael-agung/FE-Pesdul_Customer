@@ -27,7 +27,7 @@ export default function OrderDetail() {
   const [confirm, setConfirm] = useState(false);
   const [tableNumber, setTableNumber] = useState('');
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
   const [timedOut, setTimedOut] = useState(false);
 
   if (orderQuery.isLoading) return <p className="py-10 text-center text-sm">Memuat...</p>;
@@ -44,20 +44,20 @@ export default function OrderDetail() {
   const cancelChange = () => {
     setConfirm(false);
     setTableNumber('');
-    setErr('');
+    setErrorMessage('');
   };
 
   const change = async (event: FormEvent) => {
     event.preventDefault();
     setBusy(true);
-    setErr('');
+    setErrorMessage('');
     try {
       const response = await api.patch(`/orders/${code}/type`, { order_type: other, ...(canGiveTable && tableNumber && { table_number: tableNumber }) });
       queryClient.setQueryData(['order', code], response.data.data as Order);
       cancelChange();
     } catch (caughtError) {
       const parsedError = parseError(caughtError);
-      setErr(parsedError.message);
+      setErrorMessage(parsedError.message);
       // Nomor meja salah: panelnya tetap terbuka supaya bisa langsung dibetulkan.
       if (parsedError.code === 'TABLE_NUMBER_INVALID') return;
       setConfirm(false);
@@ -196,7 +196,7 @@ export default function OrderDetail() {
           )}
         </div>
       )}
-      {err && <p className="mb-3 rounded-lg bg-error-container p-3 text-xs text-on-error-container">{err}</p>}
+      {errorMessage && <p className="mb-3 rounded-lg bg-error-container p-3 text-xs text-on-error-container">{errorMessage}</p>}
 
       <ul className="divide-y divide-surface-container-high rounded-2xl bg-surface-container-lowest px-4 shadow-sm">
         {order.items.map((orderItem, itemIndex) => (

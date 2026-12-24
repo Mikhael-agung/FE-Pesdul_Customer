@@ -6,16 +6,16 @@ const line = { key: '2:0', menu_id: 2, name: 'Es Teh', price: 5000, image_url: '
 const seated = { id: 'e1', number: 7, party_size: 3, status: 'seated', table_number: 'A2', call_expires_at: null, position: null };
 
 /** Buka aplikasi dengan satu menu di keranjang, lewat QR meja A1 atau tanpa QR. Isi pesanan yang dikirim dicatat. */
-async function start(page: Page, opts: Parameters<typeof mockApi>[1], isScanned: boolean) {
-  await mockApi(page, opts);
-  await page.route(`${API}/companies/pesdul/tables/TOKEN`, (r) => r.fulfill(ok({ company: {}, branch: branch('01', 'Pusat'), order_type: 'dine_in', table: { number: 'A1' } })));
+async function start(page: Page, options: Parameters<typeof mockApi>[1], isScanned: boolean) {
+  await mockApi(page, options);
+  await page.route(`${API}/companies/pesdul/tables/TOKEN`, (route) => route.fulfill(ok({ company: {}, branch: branch('01', 'Pusat'), order_type: 'dine_in', table: { number: 'A1' } })));
   const orders: Record<string, unknown>[] = [];
-  await page.route(`${API}/orders`, (r) => {
-    const body = r.request().postDataJSON();
+  await page.route(`${API}/orders`, (route) => {
+    const body = route.request().postDataJSON();
     orders.push(body);
     return body.table_number === 'Z9'
-      ? r.fulfill({ status: 422, json: { code: 'TABLE_NUMBER_INVALID', message: 'Meja Z9 tidak ditemukan. Cek nomor yang ada di mejamu.' } })
-      : r.fulfill({ status: 409, json: { code: 'ORDER_IN_PROGRESS', message: 'x' } });
+      ? route.fulfill({ status: 422, json: { code: 'TABLE_NUMBER_INVALID', message: 'Meja Z9 tidak ditemukan. Cek nomor yang ada di mejamu.' } })
+      : route.fulfill({ status: 409, json: { code: 'ORDER_IN_PROGRESS', message: 'x' } });
   });
   await seedSession(page, [line]);
   await page.goto(isScanned ? '/pesdul?t=TOKEN' : '/');
@@ -85,13 +85,13 @@ test('cabang tanpa meja: nomor tidak ditanyakan', async ({ page }) => {
 });
 
 test('penuh: yang sudah diberi meja pelayan langsung memakai meja itu', async ({ page }) => {
-  await page.route(`${API}/waitlist`, (r) => r.fulfill(ok(seated)));
+  await page.route(`${API}/waitlist`, (route) => route.fulfill(ok(seated)));
   await mockApi(page, { tableInput: 'manual', dineInFull: true });
-  await page.route(`${API}/waitlist`, (r) => r.fulfill(ok(seated)));
+  await page.route(`${API}/waitlist`, (route) => route.fulfill(ok(seated)));
   const orders: Record<string, unknown>[] = [];
-  await page.route(`${API}/orders`, (r) => {
-    orders.push(r.request().postDataJSON());
-    return r.fulfill({ status: 409, json: { code: 'ORDER_IN_PROGRESS', message: 'x' } });
+  await page.route(`${API}/orders`, (route) => {
+    orders.push(route.request().postDataJSON());
+    return route.fulfill({ status: 409, json: { code: 'ORDER_IN_PROGRESS', message: 'x' } });
   });
   await seedSession(page, [line]);
   await page.goto('/checkout/type');
@@ -107,8 +107,8 @@ test('detail pesanan mengingatkan kalau nomor meja belum diisi', async ({ page }
   await mockApi(page, { tableInput: 'manual', method: 'cashier' });
   await seedSession(page);
   const later = new Date(Date.now() + 600_000);
-  await page.route(`${API}/orders/PSD-261123-0001`, (r) =>
-    r.fulfill(ok({ code: 'PSD-261123-0001', order_type: 'dine_in', table_number: null, payment_method: 'cashier', status: 'pending_payment', status_label: 'Menunggu', total: 5000, items: [], qr_token: 'T', estimate_minutes: null, can_change_type: true, type_logs: [], payment: null, created_at: new Date(), expires_at: later })),
+  await page.route(`${API}/orders/PSD-261123-0001`, (route) =>
+    route.fulfill(ok({ code: 'PSD-261123-0001', order_type: 'dine_in', table_number: null, payment_method: 'cashier', status: 'pending_payment', status_label: 'Menunggu', total: 5000, items: [], qr_token: 'T', estimate_minutes: null, can_change_type: true, type_logs: [], payment: null, created_at: new Date(), expires_at: later })),
   );
   await page.goto('/orders/PSD-261123-0001');
   await expect(page.getByText('Sebutkan nomor mejamu ke kasir')).toBeVisible();
@@ -124,13 +124,13 @@ for (const tableInput of ['manual', null] as const)
       items: [], qr_token: 'T', estimate_minutes: null, can_change_type: true, type_logs: [], payment: null, created_at: new Date(), expires_at: later,
     };
     const sent: Record<string, unknown>[] = [];
-    await page.route(`${API}/orders/PSD-261123-0001`, (r) => r.fulfill(ok(current)));
-    await page.route(`${API}/orders/PSD-261123-0001/type`, (r) => {
-      const body = r.request().postDataJSON();
+    await page.route(`${API}/orders/PSD-261123-0001`, (route) => route.fulfill(ok(current)));
+    await page.route(`${API}/orders/PSD-261123-0001/type`, (route) => {
+      const body = route.request().postDataJSON();
       sent.push(body);
-      if (body.table_number === 'Z9') return r.fulfill({ status: 422, json: { code: 'TABLE_NUMBER_INVALID', message: 'Meja Z9 tidak ditemukan.' } });
+      if (body.table_number === 'Z9') return route.fulfill({ status: 422, json: { code: 'TABLE_NUMBER_INVALID', message: 'Meja Z9 tidak ditemukan.' } });
       current = { ...current, order_type: body.order_type, table_number: body.table_number ?? null };
-      return r.fulfill(ok(current));
+      return route.fulfill(ok(current));
     });
     await page.goto('/orders/PSD-261123-0001');
     await page.getByRole('button', { name: 'Ganti ke Makan di Tempat' }).click();

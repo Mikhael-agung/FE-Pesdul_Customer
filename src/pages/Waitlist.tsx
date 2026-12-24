@@ -20,19 +20,19 @@ export default function Waitlist() {
   const [partySize, setPartySize] = useState(2);
   const [isConfirming, setIsConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
 
   const entry = waitlist.data;
   const isActive = entry?.status === 'waiting' || entry?.status === 'called';
 
   const run = async (action: () => Promise<WaitlistEntry | null>) => {
     setBusy(true);
-    setErr('');
+    setErrorMessage('');
     try {
       const updated = await action();
       if (updated) queryClient.setQueryData(['waitlist'], updated);
-    } catch (e) {
-      setErr(parseError(e).message);
+    } catch (caughtError) {
+      setErrorMessage(parseError(caughtError).message);
     } finally {
       // Status penuh dan nomor bisa berubah dari sisi pelayan, jadi selalu ambil yang terbaru.
       await Promise.all([queryClient.invalidateQueries({ queryKey: ['waitlist'] }), queryClient.invalidateQueries({ queryKey: ['settings-public'] })]);
@@ -126,7 +126,7 @@ export default function Waitlist() {
           )}
         </>
       )}
-      {err && <p role="alert" className="mt-3 rounded-lg bg-error-container p-3 text-xs text-on-error-container">{err}</p>}
+      {errorMessage && <p role="alert" className="mt-3 rounded-lg bg-error-container p-3 text-xs text-on-error-container">{errorMessage}</p>}
     </div>
   );
 }

@@ -15,7 +15,7 @@ export type LineCheck = {
 };
 
 type Result = { valid: boolean; total: number; items: LineCheck[] };
-type Outcome = { sig: string; result?: Result; error?: string; lineErrors?: Record<number, string[]> };
+type Outcome = { signature: string; result?: Result; error?: string; lineErrors?: Record<number, string[]> };
 
 export const checkedSubtotal = (line: CartLine, check: LineCheck) =>
   check.subtotal ?? check.qty * (check.unit_price + addonsPrice(line.addons));
@@ -25,31 +25,31 @@ export function useCartCheck(delayMs = 0) {
   const { lines, toInput } = useCart();
   const [latest, setLatest] = useState<Outcome | null>(null);
   const [retryCount, setRetryCount] = useState(0);
-  const sig = useMemo(
-    () => JSON.stringify(lines.map((l) => [l.menu_id, l.qty, l.spice_level, l.addons.map((addon) => addon.id)])),
+  const signature = useMemo(
+    () => JSON.stringify(lines.map((line) => [line.menu_id, line.qty, line.spice_level, line.addons.map((addon) => addon.id)])),
     [lines],
   );
 
   useEffect(() => {
     if (!lines.length) return;
     let cancelled = false;
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
-        const r = await api.post('/cart/validate', { items: toInput() });
-        if (!cancelled) setLatest({ sig, result: r.data.data });
-      } catch (e) {
+        const response = await api.post('/cart/validate', { items: toInput() });
+        if (!cancelled) setLatest({ signature, result: response.data.data });
+      } catch (caughtError) {
         if (cancelled) return;
-        const parsed = parseError(e);
+        const parsed = parseError(caughtError);
         const lineErrors = itemErrors(parsed.errors);
-        setLatest({ sig, error: parsed.message, lineErrors: Object.keys(lineErrors).length ? lineErrors : undefined });
+        setLatest({ signature, error: parsed.message, lineErrors: Object.keys(lineErrors).length ? lineErrors : undefined });
       }
     }, delayMs);
     return () => {
       cancelled = true;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig, retryCount]);
+  }, [signature, retryCount]);
 
   const retry = () => {
     setLatest(null);
@@ -57,5 +57,5 @@ export function useCartCheck(delayMs = 0) {
   };
 
   // Hasil untuk isi keranjang sebelumnya tidak dipakai: urutan dan jumlahnya bisa sudah beda.
-  return { outcome: latest?.sig === sig ? latest : null, retry };
+  return { outcome: latest?.signature === signature ? latest : null, retry };
 }

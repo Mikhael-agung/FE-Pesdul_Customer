@@ -22,7 +22,7 @@ test('checkout mengirim addon_ids', async ({ page }) => {
   await expect(items(page)).toContainText('Large, Boba');
   await expect(pay(page)).toHaveText('Bayar Rp 27.000');
 
-  const request = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/orders'));
+  const request = page.waitForRequest((sentRequest) => sentRequest.method() === 'POST' && sentRequest.url().endsWith('/orders'));
   await pay(page).click();
   expect((await request).postDataJSON().items[0].addon_ids).toEqual([12, 21]);
 });

@@ -8,18 +8,18 @@ const company = (extra: object = {}) => ({ name: 'BiOCOPIS', slug: 'biocopis', l
 
 /** Pasang sebelum mock lain: rute yang didaftarkan belakangan menang. */
 async function mockCompany(page: Page, reply: object = ok(company())) {
-  await page.route(`${API}/**`, (r) => r.abort());
+  await page.route(`${API}/**`, (route) => route.abort());
   // goto menunggu semua berkas, jadi skrip dari internet bisa membuat splash keburu selesai.
-  await page.route(/google/, (r) => r.abort());
-  await page.route(LOGO, (r) => r.fulfill({ contentType: 'image/svg+xml', body: svg }));
-  await page.route(`${API}/companies/biocopis`, (r) => r.fulfill(reply));
+  await page.route(/google/, (route) => route.abort());
+  await page.route(LOGO, (route) => route.fulfill({ contentType: 'image/svg+xml', body: svg }));
+  await page.route(`${API}/companies/biocopis`, (route) => route.fulfill(reply));
   await mockBranches(page);
   await mockBranches(page, 'biocopis');
-  await page.route(`${API}/companies/biocopis/tables/TOKEN`, (r) =>
-    r.fulfill(ok({ company: company(), branch: { code: '01', name: 'Pusat', address: null }, order_type: 'dine_in', table: { number: 'A1' } })),
+  await page.route(`${API}/companies/biocopis/tables/TOKEN`, (route) =>
+    route.fulfill(ok({ company: company(), branch: { code: '01', name: 'Pusat', address: null }, order_type: 'dine_in', table: { number: 'A1' } })),
   );
 }
-const buttonColors = (page: Page) => page.getByRole('button', { name: 'Masuk Sekarang' }).evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color]);
+const buttonColors = (page: Page) => page.getByRole('button', { name: 'Masuk Sekarang' }).evaluate((element) => [getComputedStyle(element).backgroundColor, getComputedStyle(element).color]);
 
 test('scan QR → splash, halaman login, judul tab, dan warna memakai merek usaha', async ({ page }) => {
   await mockCompany(page);
@@ -62,7 +62,7 @@ test('usaha tanpa logo dan berwarna terang: nama tampil, teks tombol tetap terba
 
 test('logo gagal dimuat → nama usaha, bukan gambar rusak', async ({ page }) => {
   await mockCompany(page);
-  await page.route(LOGO, (r) => r.fulfill({ status: 404 }));
+  await page.route(LOGO, (route) => route.fulfill({ status: 404 }));
   await page.goto('/biocopis');
   await expect(page.getByTestId('splash')).toContainText('BiOCOPIS');
   await expect(page.getByTestId('splash').locator('img')).toHaveCount(0);
@@ -89,7 +89,7 @@ test('server tidak menjawab → splash tetap selesai', async ({ page }) => {
 test('tanpa QR → header, judul tab, dan warna memakai merek terbaru usaha bawaan', async ({ page }) => {
   await mockCompany(page);
   await mockApi(page);
-  await page.route(`${API}/companies/pesdul`, (r) => r.fulfill(ok({ ...defaultCompany, logo_url: LOGO })));
+  await page.route(`${API}/companies/pesdul`, (route) => route.fulfill(ok({ ...defaultCompany, logo_url: LOGO })));
   await page.goto('/login');
   await expect(page.getByTestId('splash').locator('img')).toHaveAttribute('src', LOGO);
 
@@ -107,12 +107,12 @@ test('tanpa QR dan server mati → tampilan bawaan; scan yang pernah dibuka teta
   await expect(page.getByTestId('splash').locator('img')).toHaveAttribute('src', LOGO);
 
   const plain = await context.newPage();
-  await plain.route(`${API}/**`, (r) => r.abort());
+  await plain.route(`${API}/**`, (route) => route.abort());
   await plain.goto('/login');
   await expect(plain.getByTestId('splash').getByAltText("PESDUL'S")).toBeVisible();
   await expect(plain).toHaveTitle("PESDUL'S");
 
-  await plain.route(LOGO, (r) => r.fulfill({ contentType: 'image/svg+xml', body: svg }));
+  await plain.route(LOGO, (route) => route.fulfill({ contentType: 'image/svg+xml', body: svg }));
   await plain.goto('/biocopis');
   await expect(plain.getByTestId('splash').locator('img')).toHaveAttribute('src', LOGO);
 });
@@ -120,17 +120,17 @@ test('tanpa QR dan server mati → tampilan bawaan; scan yang pernah dibuka teta
 test('logo tegak dipotong jadi kotak bersudut bulat, logo memanjang tetap utuh', async ({ page }) => {
   await mockCompany(page);
   const tall = '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="763"><rect width="512" height="763" fill="#371f13"/></svg>';
-  await page.route(LOGO, (r) => r.fulfill({ contentType: 'image/svg+xml', body: tall }));
+  await page.route(LOGO, (route) => route.fulfill({ contentType: 'image/svg+xml', body: tall }));
   await page.goto('/biocopis');
   await expect(page.getByTestId('splash')).toHaveCount(0);
   const logo = page.locator(`img[src="${LOGO}"]`);
-  const look = () => logo.evaluate((e) => ({ ratio: e.clientWidth / e.clientHeight, fit: getComputedStyle(e).objectFit, radius: parseFloat(getComputedStyle(e).borderRadius) }));
+  const look = () => logo.evaluate((element) => ({ ratio: element.clientWidth / element.clientHeight, fit: getComputedStyle(element).objectFit, radius: parseFloat(getComputedStyle(element).borderRadius) }));
   await expect(logo).toBeVisible();
   const square = await look();
   expect(square).toMatchObject({ ratio: 1, fit: 'cover' });
   expect(square.radius).toBeGreaterThan(0);
 
-  await page.route(LOGO, (r) => r.fulfill({ contentType: 'image/svg+xml', body: svg }));
+  await page.route(LOGO, (route) => route.fulfill({ contentType: 'image/svg+xml', body: svg }));
   await page.reload();
   await expect(logo).toBeVisible();
   const wide = await look();
@@ -144,7 +144,7 @@ test('slogan di halaman login mengikuti usaha, kosong berarti slogan bawaan', as
   await expect(page.getByText('Kopi enak, harga pas')).toBeVisible();
   await expect(page.getByText('Pesan Dulu Bebas Antre')).toHaveCount(0);
 
-  await page.route(`${API}/companies/biocopis`, (r) => r.fulfill(ok(company({ tagline: null }))));
+  await page.route(`${API}/companies/biocopis`, (route) => route.fulfill(ok(company({ tagline: null }))));
   await page.reload();
   await expect(page.getByText('Pesan Dulu Bebas Antre')).toBeVisible();
 });

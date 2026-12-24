@@ -26,8 +26,8 @@ export function CartItem({
   check?: LineCheck;
   menuQty: number;
   errors?: string[];
-  onQty: (q: number) => void;
-  onNote: (n: string) => void;
+  onQty: (qty: number) => void;
+  onNote: (note: string) => void;
 }) {
   const problems = [...errors, ...(check ? problemsOf(line, check, menuQty) : [])];
   const priceChanged = check && checkedSubtotal(line, check) !== lineTotal(line);
@@ -56,7 +56,7 @@ export function CartItem({
       <input
         value={line.note}
         maxLength={200}
-        onChange={(e) => onNote(e.target.value)}
+        onChange={(event) => onNote(event.target.value)}
         placeholder="Catatan (opsional), mis. tanpa bawang"
         className="mt-2 h-10 w-full rounded-lg bg-surface-container-low px-3 text-xs placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary"
       />

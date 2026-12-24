@@ -1,10 +1,10 @@
 import type { OrderStatus, OrderType, PaymentMethod } from './types';
 import type { ScannedTable } from './visit';
 
-const idr = new Intl.NumberFormat('id-ID');
-export const rupiah = (n: number) => `Rp ${idr.format(n)}`;
+const rupiahFormat = new Intl.NumberFormat('id-ID');
+export const rupiah = (amount: number) => `Rp ${rupiahFormat.format(amount)}`;
 
-export const typeLabel = (t: OrderType) => (t === 'dine_in' ? 'Makan di Tempat' : 'Bawa Pulang');
+export const typeLabel = (type: OrderType) => (type === 'dine_in' ? 'Makan di Tempat' : 'Bawa Pulang');
 
 /** Nama tempat dari QR yang di-scan. Kosong bila dibuka tanpa QR. */
 export const tableLabel = (table: ScannedTable | null) => (!table ? '' : table.number ? `Meja ${table.number}` : 'Bawa pulang');
@@ -33,7 +33,7 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   expired: 'Kedaluwarsa',
 };
 
-export const isFinal = (s?: OrderStatus) => s === 'picked_up' || s === 'expired';
+export const isFinal = (status?: OrderStatus) => status === 'picked_up' || status === 'expired';
 
 /** Nomor meja disimpan huruf besar tanpa spasi. */
 export const cleanTableNumber = (typed: string) => typed.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 10);

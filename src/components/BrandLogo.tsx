@@ -19,8 +19,8 @@ export function BrandLogo({ company, fallback, squareClassName, wideClassName, o
             alt=""
             // Bentuknya baru diketahui setelah dimuat. Sampai saat itu tempatnya saja yang disediakan.
             className={ratio !== null && ratio > MAX_SQUARE_RATIO ? `object-contain ${wideClassName}` : `object-cover ${squareClassName} ${ratio === null ? 'invisible' : ''}`}
-            onLoad={(e) => {
-                const loaded = e.currentTarget.naturalWidth / e.currentTarget.naturalHeight || 1;
+            onLoad={(event) => {
+                const loaded = event.currentTarget.naturalWidth / event.currentTarget.naturalHeight || 1;
                 setRatio(loaded);
                 onSettled?.(loaded > 2);
             }}

@@ -201,7 +201,7 @@ export default function OrderDetail() {
       <ul className="divide-y divide-surface-container-high rounded-2xl bg-surface-container-lowest px-4 shadow-sm">
         {order.items.map((orderItem, itemIndex) => (
           <li key={itemIndex} className="flex justify-between gap-3 py-3 text-sm">
-            <div className="min-w-0">
+            <div className="min-w-0 wrap-anywhere">
               <p className="font-semibold">{orderItem.qty}x {orderItem.name}</p>
               {orderItem.spice_level !== null && <p className="text-xs text-on-surface-variant">Pedas level {orderItem.spice_level}</p>}
               {!!orderItem.addons?.length && <p className="text-xs text-on-surface-variant">{orderItem.addons.map((addon) => addon.name).join(', ')}</p>}

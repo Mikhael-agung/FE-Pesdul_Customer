@@ -137,7 +137,7 @@ export default function MenuDetail() {
                 )}
             </div>
 
-            <div className="mt-4 flex flex-col gap-1">
+            <div className="mt-4 flex flex-col gap-1 wrap-anywhere">
                 <h2 className="font-headline text-[22px] font-bold leading-7">{menu.name}</h2>
                 {menu.description && <p className="text-sm leading-relaxed text-outline">{menu.description}</p>}
                 <div className="mt-1 flex items-baseline gap-2">

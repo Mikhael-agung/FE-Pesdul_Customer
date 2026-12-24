@@ -37,7 +37,7 @@ export function CartItem({
         <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-surface-container-low">
           {line.image_url && <img src={line.image_url} alt="" className="h-full w-full object-cover" />}
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 wrap-anywhere">
           <h3 className="font-headline text-sm font-bold">{line.name}</h3>
           {line.spice_level !== null && <p className="text-xs text-on-surface-variant">Pedas level {line.spice_level}</p>}
           {line.addons.length > 0 && <p className="text-xs text-on-surface-variant">{line.addons.map((addon) => addon.name).join(', ')}</p>}

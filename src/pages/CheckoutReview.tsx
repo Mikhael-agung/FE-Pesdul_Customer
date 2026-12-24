@@ -103,7 +103,7 @@ export default function CheckoutReview() {
       <ul className="mb-3 divide-y divide-surface-container-high rounded-2xl bg-surface-container-lowest px-4 shadow-sm">
         {lines.map((line, index) => (
           <li key={line.key} data-testid="review-item" className="flex justify-between gap-3 py-3 text-sm">
-            <div className="min-w-0">
+            <div className="min-w-0 wrap-anywhere">
               <p className="font-semibold">{line.qty}x {line.name}</p>
               {line.spice_level !== null && <p className="text-xs text-on-surface-variant">Pedas level {line.spice_level}</p>}
               {line.addons.length > 0 && <p className="text-xs text-on-surface-variant">{line.addons.map((addon) => addon.name).join(', ')}</p>}

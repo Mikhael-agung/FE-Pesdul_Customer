@@ -50,3 +50,20 @@ test('halaman menu tidak menjanjikan jam buka atau waktu siap yang tidak diketah
   await expect(page.getByTestId('menu-card')).toHaveCount(3);
   await expect(page.getByText(/Pre-Order|Estimasi siap/)).toHaveCount(0);
 });
+
+test('kode pesanan di alamat tidak bisa membelokkan request ke rute API lain', async ({ page }) => {
+  await mockApi(page);
+  await seedSession(page);
+  await page.route(/\/orders\/\.\./, (route) => route.fulfill({ status: 404, json: { code: 'NOT_FOUND', message: 'x' } }));
+  const requested: string[] = [];
+  page.on('request', (request) => requested.push(new URL(request.url()).pathname));
+  await page.goto('/');
+  await expect(page.getByTestId('menu-card')).toHaveCount(3);
+  requested.length = 0;
+
+  const orderRequest = page.waitForRequest((request) => request.url().includes('/orders/..'));
+  await page.goto('/orders/..%2Fwaitlist');
+  await orderRequest;
+
+  expect(requested.filter((path) => path.endsWith('/v1/waitlist'))).toEqual([]);
+});

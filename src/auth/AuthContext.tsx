@@ -1,10 +1,12 @@
 import {
     createContext,
+    useCallback,
     useContext,
     useEffect,
     useState,
     type ReactNode,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { api, isCurrentSessionRejected, TOKEN_KEY } from "../lib/api";
 
 export type User = { id: number; name: string; identifier: string; google_linked?: boolean };
@@ -28,6 +30,7 @@ const AuthContext = createContext<AuthContextValue>(null!);
 export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+    const queryClient = useQueryClient();
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(!!localStorage.getItem(TOKEN_KEY));
 
@@ -35,13 +38,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!localStorage.getItem(TOKEN_KEY)) return;
         api
             .get("/auth/me")
-            .then((response) => setUser(response.data.data))
+            .then((response) => {
+                // Sudah keluar selagi menunggu jawaban: jangan masukkan lagi.
+                if (localStorage.getItem(TOKEN_KEY)) setUser(response.data.data);
+            })
             .catch((error) => {
                 // Jaringan putus atau cabang tutup bukan alasan mengeluarkan akun.
                 if (isCurrentSessionRejected(error)) localStorage.removeItem(TOKEN_KEY);
             })
             .finally(() => setLoading(false));
     }, []);
+
+    /** Keluar di perangkat ini, termasuk data akun yang masih tersimpan di memori. */
+    const endSession = useCallback(() => {
+        localStorage.removeItem(TOKEN_KEY);
+        queryClient.clear();
+        setUser(null);
+    }, [queryClient]);
+
+    // Tab lain keluar: tab ini tidak boleh terus menampilkan akun dan pesanannya.
+    useEffect(() => {
+        const onStorage = (event: StorageEvent) => {
+            if ((event.key === TOKEN_KEY || event.key === null) && !localStorage.getItem(TOKEN_KEY)) endSession();
+        };
+        window.addEventListener("storage", onStorage);
+        return () => window.removeEventListener("storage", onStorage);
+    }, [endSession]);
 
     const save = (session: { user: User; token: string }) => {
         localStorage.setItem(TOKEN_KEY, session.token);
@@ -68,13 +90,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(response.data.data);
     };
 
+    // Keluar dulu, baru server diberi tahu: server yang lambat atau mati tidak boleh menahan tombol Keluar.
     const logout = async () => {
-        try {
-            await api.post("/auth/logout");
-        } finally {
-            localStorage.removeItem(TOKEN_KEY);
-            setUser(null);
-        }
+        const token = localStorage.getItem(TOKEN_KEY);
+        endSession();
+        if (!token) return;
+        await api.post("/auth/logout", null, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {
+            /* token mungkin sudah tidak berlaku; di perangkat ini sudah keluar */
+        });
     };
 
     return (

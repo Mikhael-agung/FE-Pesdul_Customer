@@ -67,3 +67,66 @@ test('kode pesanan di alamat tidak bisa membelokkan request ke rute API lain', a
 
   expect(requested.filter((path) => path.endsWith('/v1/waitlist'))).toEqual([]);
 });
+
+test('keluar di satu tab → tab lain ikut keluar', async ({ page, context }) => {
+  await mockApi(page);
+  await seedSession(page);
+  await page.route('**/api/v1/auth/logout', (route) => route.fulfill({ status: 204 }));
+  await page.goto('/me');
+  const second = await context.newPage();
+  await mockApi(second);
+  await seedSession(second);
+  await second.goto('/me');
+  await expect(second.getByRole('button', { name: 'Keluar' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Keluar' }).click();
+
+  await expect(second).toHaveURL(/\/login$/);
+});
+
+test('server tidak menjawab saat keluar → tetap langsung keluar', async ({ page }) => {
+  await mockApi(page);
+  await seedSession(page);
+  let authorization: string | undefined;
+  await page.route('**/api/v1/auth/logout', (route) => {
+    authorization = route.request().headers().authorization; // sengaja tidak pernah dijawab
+  });
+  await page.goto('/me');
+
+  await page.getByRole('button', { name: 'Keluar' }).click();
+
+  await expect(page).toHaveURL(/\/login$/);
+  expect(await token(page)).toBeNull();
+  await expect.poll(() => authorization).toBe('Bearer t');
+});
+
+test('akun berikutnya di tab yang sama tidak melihat pesanan akun sebelumnya', async ({ page }) => {
+  await mockApi(page);
+  await seedSession(page);
+  await page.route('**/api/v1/auth/logout', (route) => route.fulfill({ status: 204 }));
+  await page.route('**/api/v1/auth/login', (route) => route.fulfill(ok({ user: { id: 2, name: 'Budi', identifier: 'b@b.com' }, token: 'b' })));
+  const orders = /\/api\/v1\/orders\?/;
+  await page.route(orders, (route) => route.fulfill({ json: {
+    data: [{ code: 'PSD-AKUN-LAMA', order_type: 'takeaway', payment_method: 'cashier', status: 'done', status_label: 'Selesai', total: 5000, created_at: new Date().toISOString() }],
+    meta: { current_page: 1, per_page: 10, total: 1, last_page: 1 },
+  } }));
+  await page.goto('/orders');
+  await expect(page.getByText('PSD-AKUN-LAMA')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Akun', exact: true }).click();
+  await page.getByRole('button', { name: 'Keluar' }).click();
+  // Riwayat akun baru belum dijawab: yang tersimpan di memori tidak boleh mengisi layar.
+  await page.route(orders, () => {});
+  await page.locator('#identifier').fill('b@b.com');
+  await page.locator('#password').fill('rahasia123');
+  await page.getByRole('button', { name: 'Masuk Sekarang' }).click();
+  await expect(page.getByTestId('menu-card')).toHaveCount(3);
+  await page.evaluate(() => {
+    history.pushState({}, '', '/orders');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+
+  await expect(page.getByRole('heading', { name: 'Riwayat Pesanan' })).toBeVisible();
+  await expect(page.getByText('Memuat...')).toBeVisible();
+  await expect(page.getByText('PSD-AKUN-LAMA')).toHaveCount(0);
+});

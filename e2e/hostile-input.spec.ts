@@ -135,6 +135,7 @@ for (const [name, text] of Object.entries(HOSTILE)) {
 }
 
 test('isian jahat di alamat halaman', async ({ page }) => {
+  test.slow(); // puluhan halaman dibuka satu per satu
   const problems = watch(page);
   await mockApi(page);
   await seedSession(page);

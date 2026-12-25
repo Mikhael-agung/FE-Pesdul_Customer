@@ -31,9 +31,10 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   done: 'Siap diambil',
   picked_up: 'Diambil',
   expired: 'Kedaluwarsa',
+  cancelled: 'Dibatalkan',
 };
 
-export const isFinal = (status?: OrderStatus) => status === 'picked_up' || status === 'expired';
+export const isFinal = (status?: OrderStatus) => status === 'picked_up' || status === 'expired' || status === 'cancelled';
 
 /** Nomor meja disimpan huruf besar tanpa spasi. */
 export const cleanTableNumber = (typed: string) => typed.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 10);

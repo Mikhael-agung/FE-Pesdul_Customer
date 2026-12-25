@@ -1,3 +1,4 @@
+import { CancelOrderButton } from '../components/CancelOrderButton';
 import { useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -24,6 +25,9 @@ const ERROR_MESSAGE: Record<string, string> = {
   ORDER_EXPIRED: 'Pesanan tertutup sebelum tagihan selesai dibuat. Coba lagi.',
 };
 
+/** Pengingatnya muncul di dekat tombol bayar: digulir supaya tidak tertutup menu bawah. */
+const showInFull = (element: HTMLElement | null) => element?.scrollIntoView({ block: 'center' });
+
 export default function CheckoutReview() {
   const { lines, orderType, total: localTotal, toInput, clear } = useCart();
   const { outcome: check } = useCartCheck();
@@ -31,7 +35,7 @@ export default function CheckoutReview() {
   const { visit } = useStore();
   const { isBlocked, isReady: isDineInKnown, mustType, isTableMissing, tableNumber, tableToken } = useDineIn();
   const queryClient = useQueryClient();
-  const [error, setError] = useState<{ message: string; code?: string; byItem: Record<number, string[]> } | null>(null);
+  const [error, setError] = useState<{ message: string; code?: string; byItem: Record<number, string[]>; unfinished?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const {methods, ready: settingsReady, isError: settingsError, refetch: refetchSettings} = usePublicSettings();
   const [method, setMethod] = useState<PaymentMethod | null>(null);
@@ -79,6 +83,7 @@ export default function CheckoutReview() {
         message: ERROR_MESSAGE[parsedError.code ?? ''] ?? parsedError.message,
         code: parsedError.code,
         byItem: itemErrors(parsedError.errors),
+        unfinished: parsedError.code === 'UNFINISHED_ORDER' ? parsedError.errors?.order_code?.[0] : undefined,
       });
       if (parsedError.code === 'DINE_IN_FULL') queryClient.invalidateQueries({ queryKey: ['settings-public'] });
       lock.current = false;
@@ -167,7 +172,16 @@ export default function CheckoutReview() {
       </div>
       <p className="mb-3 text-xs text-on-surface-variant">Harga akhir dihitung ulang oleh sistem.</p>
 
-      {error && (
+      {error?.unfinished && (
+        <div ref={showInFull} className="mb-3 flex flex-col gap-2 rounded-2xl bg-secondary-fixed p-4" data-testid="unfinished-order">
+          <p className="font-headline text-sm font-bold">{error.message}</p>
+          <Link to={`/orders/${error.unfinished}/pay`} className="flex h-12 items-center justify-center rounded-xl bg-primary font-headline font-bold text-on-primary">
+            Selesaikan pembayaran
+          </Link>
+          <CancelOrderButton code={error.unfinished} label="Batalkan pesanan itu" onCancelled={() => setError(null)} />
+        </div>
+      )}
+      {error && !error.unfinished && (
         <div className="mb-3 rounded-lg bg-error-container p-3 text-xs text-on-error-container">
           <p>{error.message}</p>
           {(error.code === 'STOCK_INSUFFICIENT' || Object.keys(error.byItem).length > 0) && <Link to="/cart" className="mt-1 inline-block font-bold underline">Periksa keranjang</Link>}

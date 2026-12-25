@@ -1,5 +1,5 @@
 export type OrderType = 'dine_in' | 'takeaway';
-export type OrderStatus = 'pending_payment' | 'paid' | 'cooking' | 'done' | 'picked_up' | 'expired';
+export type OrderStatus = 'pending_payment' | 'paid' | 'cooking' | 'done' | 'picked_up' | 'expired' | 'cancelled';
 
 export type Category = { id: number; name: string };
 

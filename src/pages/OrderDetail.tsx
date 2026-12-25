@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { QRCodeSVG } from 'qrcode.react';
+import { CancelOrderButton } from '../components/CancelOrderButton';
 import { Countdown } from '../components/Countdown';
 import { ReceiptCard } from '../components/ReceiptCard';
 import { StatusBadge } from '../components/StatusBadge';
@@ -90,6 +91,19 @@ export default function OrderDetail() {
         <Link to={`/orders/${order.code}/pay`} className="mb-3 flex h-12 items-center justify-center rounded-xl bg-primary font-headline font-bold text-on-primary">
           Lanjut bayar
         </Link>
+      )}
+      {order.status === 'pending_payment' && !isExpired && (
+        <div className="mb-3">
+          <CancelOrderButton code={order.code} />
+        </div>
+      )}
+      {order.status === 'cancelled' && (
+        <div className="mb-3 rounded-2xl bg-surface-container-high p-4 text-center">
+          <p className="font-headline font-bold">Pesanan dibatalkan</p>
+          <Link to="/" className="mt-3 flex h-11 items-center justify-center rounded-xl bg-primary font-headline font-bold text-on-primary">
+            Buat pesanan baru
+          </Link>
+        </div>
       )}
       {isExpired && (
         <div className="mb-3 rounded-2xl bg-error-container p-4 text-center text-on-error-container" data-testid="expired-banner">

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
+import { CancelOrderButton } from "../components/CancelOrderButton";
 import { Countdown } from "../components/Countdown";
 import { useOrder } from "../hooks/useOrder";
 import { usePaymentStatus } from "../hooks/usePaymentStatus";
@@ -39,19 +40,23 @@ export default function Pay() {
   // Ditutup sebelum batas bayarnya lewat berarti tagihannya yang gagal.
   const billFailed = new Date(currentOrder.expires_at).getTime() > Date.now();
 
-  if (currentOrder.status === "expired")
+  const isCancelled = currentOrder.status === "cancelled";
+
+  if (currentOrder.status === "expired" || isCancelled)
     return (
       <div className="mx-auto flex max-w-xl flex-col items-center gap-3 py-16 text-center">
         <span className="icon text-error" style={{ fontSize: 56 }}>
-          timer_off
+          {isCancelled ? "cancel" : "timer_off"}
         </span>
         <h1 className="font-headline text-lg font-extrabold">
-          {billFailed ? "Tagihan gagal" : "Pesanan kedaluwarsa"}
+          {isCancelled ? "Pesanan dibatalkan" : billFailed ? "Tagihan gagal" : "Pesanan kedaluwarsa"}
         </h1>
         <p className="text-sm text-on-surface-variant">
-          {billFailed
-            ? "Pembayaran tidak bisa diproses. Silakan pesan lagi."
-            : "Waktu pembayaran 15 menit habis. Silakan buat pesanan baru."}
+          {isCancelled
+            ? "Silakan pesan lagi."
+            : billFailed
+              ? "Pembayaran tidak bisa diproses. Silakan pesan lagi."
+              : "Waktu pembayaran 15 menit habis. Silakan buat pesanan baru."}
         </p>
         <Link
           to="/"
@@ -150,6 +155,9 @@ export default function Pay() {
       >
         {status.isFetching ? "Memeriksa..." : "Cek status pembayaran"}
       </button>
+      <div className="mt-2">
+        <CancelOrderButton code={code} />
+      </div>
       <p className="mt-3 text-xs text-on-surface-variant">
         Status diperiksa otomatis tiap 5 detik.
       </p>

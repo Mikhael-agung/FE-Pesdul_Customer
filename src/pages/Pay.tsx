@@ -1,13 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { Countdown } from "../components/Countdown";
 import { useOrder } from "../hooks/useOrder";
 import { usePaymentStatus } from "../hooks/usePaymentStatus";
-import { api, parseError } from "../lib/api";
 import { rupiah } from "../lib/format";
-import type { Order } from "../lib/types";
 
 export default function Pay() {
   const { code = "" } = useParams();
@@ -16,8 +14,6 @@ export default function Pay() {
   const order = useOrder(code);
   const pending = order.data?.status === "pending_payment";
   const status = usePaymentStatus(code, !!pending && order.data?.payment_method !== "cashier");
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
 
   // Status berubah dari polling: sinkronkan order, lalu pindah ke detail bila sudah dibayar.
   const orderStatus = status.data?.order_status;
@@ -40,6 +36,9 @@ export default function Pay() {
   if(currentOrder.payment_method === "cashier") return <Navigate to={`/orders/${code}`} replace />;
   const pay = status.data?.payment ?? currentOrder.payment;
 
+  // Ditutup sebelum batas bayarnya lewat berarti tagihannya yang gagal.
+  const billFailed = new Date(currentOrder.expires_at).getTime() > Date.now();
+
   if (currentOrder.status === "expired")
     return (
       <div className="mx-auto flex max-w-xl flex-col items-center gap-3 py-16 text-center">
@@ -47,10 +46,12 @@ export default function Pay() {
           timer_off
         </span>
         <h1 className="font-headline text-lg font-extrabold">
-          Pesanan kedaluwarsa
+          {billFailed ? "Tagihan gagal" : "Pesanan kedaluwarsa"}
         </h1>
         <p className="text-sm text-on-surface-variant">
-          Waktu pembayaran 15 menit habis. Silakan buat pesanan baru.
+          {billFailed
+            ? "Pembayaran tidak bisa diproses. Silakan pesan lagi."
+            : "Waktu pembayaran 15 menit habis. Silakan buat pesanan baru."}
         </p>
         <Link
           to="/"
@@ -74,21 +75,6 @@ export default function Pay() {
     );
 
   const failed = pay && (pay.status === "failed" || pay.status === "expired");
-
-  const retry = async () => {
-    setBusy(true);
-    setMessage("");
-    try {
-      const response = await api.post(`/orders/${code}/payment/retry`);
-      queryClient.setQueryData(["order", code], response.data.data as Order);
-      queryClient.invalidateQueries({ queryKey: ["pay-status", code] });
-    } catch (caughtError) {
-      setMessage(parseError(caughtError).message);
-      queryClient.invalidateQueries({ queryKey: ["order", code] });
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <div className="mx-auto max-w-md text-center">
@@ -157,29 +143,13 @@ export default function Pay() {
         )}
       </div>
 
-      {message && (
-        <p className="mb-3 rounded-lg bg-error-container p-3 text-xs text-on-error-container">
-          {message}
-        </p>
-      )}
-
-      {failed ? (
-        <button
-          onClick={retry}
-          disabled={busy}
-          className="h-12 w-full rounded-xl bg-primary font-headline font-bold text-on-primary disabled:opacity-60"
-        >
-          {busy ? "Membuat ulang..." : "Buat ulang tagihan"}
-        </button>
-      ) : (
-        <button
-          onClick={() => status.refetch()}
-          disabled={status.isFetching}
-          className="h-12 w-full rounded-xl bg-primary font-headline font-bold text-on-primary disabled:opacity-60"
-        >
-          {status.isFetching ? "Memeriksa..." : "Cek status pembayaran"}
-        </button>
-      )}
+      <button
+        onClick={() => status.refetch()}
+        disabled={status.isFetching}
+        className="h-12 w-full rounded-xl bg-primary font-headline font-bold text-on-primary disabled:opacity-60"
+      >
+        {status.isFetching ? "Memeriksa..." : "Cek status pembayaran"}
+      </button>
       <p className="mt-3 text-xs text-on-surface-variant">
         Status diperiksa otomatis tiap 5 detik.
       </p>

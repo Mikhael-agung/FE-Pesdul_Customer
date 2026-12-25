@@ -33,9 +33,11 @@ export default function OrderDetail() {
   if (orderQuery.isLoading) return <p className="py-10 text-center text-sm">Memuat...</p>;
   if (orderQuery.isError || !orderQuery.data) return <p className="py-10 text-center text-sm text-error">Pesanan tidak ditemukan.</p>;
   const order = orderQuery.data;
-  const isExpired =
-    order.status === 'expired' ||
-    (order.status === 'pending_payment' && (timedOut || new Date(order.expires_at).getTime() <= Date.now()));
+  const isPastDeadline = new Date(order.expires_at).getTime() <= Date.now();
+  const isExpired = order.status === 'expired' || (order.status === 'pending_payment' && (timedOut || isPastDeadline));
+
+  // Ditutup sebelum batas bayarnya lewat berarti tagihannya yang gagal.
+  const billFailed = order.payment_method === 'qris' && order.status === 'expired' && !isPastDeadline;
 
   const other: OrderType = order.order_type === 'dine_in' ? 'takeaway' : 'dine_in';
 
@@ -91,11 +93,13 @@ export default function OrderDetail() {
       )}
       {isExpired && (
         <div className="mb-3 rounded-2xl bg-error-container p-4 text-center text-on-error-container" data-testid="expired-banner">
-          <p className="font-headline font-bold">Waktu pembayaran habis</p>
+          <p className="font-headline font-bold">{billFailed ? 'Tagihan gagal' : 'Waktu pembayaran habis'}</p>
           <p className="mt-1 text-xs">
             {order.payment_method === 'cashier'
               ? 'Pesanan kedaluwarsa karena tidak discan dan dibayar di kasir tepat waktu.'
-              : 'Pesanan kedaluwarsa karena tidak dibayar dalam 15 menit.'}{' '}
+              : billFailed
+                ? 'Pembayaran tidak bisa diproses.'
+                : 'Pesanan kedaluwarsa karena tidak dibayar dalam 15 menit.'}{' '}
             Silakan buat pesanan baru.
           </p>
           <Link to="/" className="mt-3 flex h-11 items-center justify-center rounded-xl bg-primary font-headline font-bold text-on-primary">

@@ -70,6 +70,7 @@ export default function OrderDetail() {
     }
   };
 
+  const refundedTotal = order.refunded_total ?? 0;
   const currentStepIndex = STEPS.findIndex((step) => step.status === order.status);
   const cashierPending = order.payment_method === 'cashier' && order.status === 'pending_payment' && !isExpired;
   const showQr = !!order.qr_token && (order.status === 'paid' || cashierPending);
@@ -103,6 +104,12 @@ export default function OrderDetail() {
           <Link to="/" className="mt-3 flex h-11 items-center justify-center rounded-xl bg-primary font-headline font-bold text-on-primary">
             Buat pesanan baru
           </Link>
+        </div>
+      )}
+      {refundedTotal > 0 && (
+        <div className="mb-3 rounded-2xl bg-surface-container-high p-4 text-center" data-testid="refund-banner">
+          <p className="font-headline font-bold">{order.status === 'refunded' ? 'Pesanan direfund' : 'Sebagian pesanan direfund'}</p>
+          <p className="mt-1 text-sm">{rupiah(refundedTotal)} dikembalikan. Kalau uangnya belum kamu terima, hubungi kasir.</p>
         </div>
       )}
       {isExpired && (
@@ -176,8 +183,8 @@ export default function OrderDetail() {
         <p className="mb-3 text-center text-xs text-on-surface-variant">Estimasi muncul setelah QR discan kasir.</p>
       )}
 
-      {/* key: struk memuat tipe pesanan, meja, dan nama kasir, jadi dimuat ulang bila salah satunya berubah */}
-      {currentStepIndex >= 0 && <ReceiptCard key={`${order.order_type}:${order.table_number}:${order.status === 'paid'}`} code={order.code} />}
+      {/* key: struk memuat tipe pesanan, meja, nama kasir, dan refund, jadi dimuat ulang bila salah satunya berubah */}
+      {(currentStepIndex >= 0 || order.status === 'refunded') && <ReceiptCard key={`${order.order_type}:${order.table_number}:${order.status === 'paid'}:${refundedTotal}`} code={order.code} />}
 
       {order.can_change_type && !isExpired && (
         <div className="mb-3 rounded-2xl bg-surface-container-lowest p-4 shadow-sm">

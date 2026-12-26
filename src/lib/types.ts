@@ -1,5 +1,5 @@
 export type OrderType = 'dine_in' | 'takeaway';
-export type OrderStatus = 'pending_payment' | 'paid' | 'cooking' | 'done' | 'picked_up' | 'expired' | 'cancelled';
+export type OrderStatus = 'pending_payment' | 'paid' | 'cooking' | 'done' | 'picked_up' | 'refunded' | 'expired' | 'cancelled';
 
 export type Category = { id: number; name: string };
 
@@ -65,6 +65,8 @@ export type PublicSettings = {
     /** null: cabang belum punya meja, jadi nomornya tidak ditanyakan. */
     table_input: 'manual' | 'auto' | null;
     payment_methods: PaymentMethodInfo[];
+    /** open=false: cabang di luar jam buka (`hours`) atau ditutup staf (`manual`). */
+    ordering?: { open: boolean; reason: 'hours' | 'manual' | null; reopens: string | null };
 };
 
 export type Order = {
@@ -75,6 +77,8 @@ export type Order = {
     status: OrderStatus;
     status_label: string;
     total: number;
+    /** Uang yang sudah dikembalikan, bisa baru sebagian. */
+    refunded_total?: number;
     items: OrderItem[];
     qr_token: string | null;
     estimate_minutes: number | null;

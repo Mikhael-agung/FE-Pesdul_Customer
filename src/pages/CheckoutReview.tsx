@@ -37,7 +37,7 @@ export default function CheckoutReview() {
   const queryClient = useQueryClient();
   const [error, setError] = useState<{ message: string; code?: string; byItem: Record<number, string[]>; unfinished?: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const {methods, ready: settingsReady, isError: settingsError, refetch: refetchSettings} = usePublicSettings();
+  const {methods, ready: settingsReady, isError: settingsError, refetch: refetchSettings, closedMessage} = usePublicSettings();
   const [method, setMethod] = useState<PaymentMethod | null>(null);
   // Bila pemeriksaan gagal, pakai perkiraan lokal: BE tetap menghitung ulang saat pesanan dibuat.
   const total = check?.result?.total ?? localTotal;
@@ -85,7 +85,7 @@ export default function CheckoutReview() {
         byItem: itemErrors(parsedError.errors),
         unfinished: parsedError.code === 'UNFINISHED_ORDER' ? parsedError.errors?.order_code?.[0] : undefined,
       });
-      if (parsedError.code === 'DINE_IN_FULL') queryClient.invalidateQueries({ queryKey: ['settings-public'] });
+      if (parsedError.code === 'DINE_IN_FULL' || parsedError.code === 'BRANCH_CLOSED') queryClient.invalidateQueries({ queryKey: ['settings-public'] });
       lock.current = false;
       setBusy(false);
     }
@@ -192,10 +192,12 @@ export default function CheckoutReview() {
 
       <button
         onClick={pay}
-        disabled={busy || !check || !settingsReady || !chosen || (isDineIn && !isDineInKnown)}
+        disabled={busy || !!closedMessage || !check || !settingsReady || !chosen || (isDineIn && !isDineInKnown)}
         className="flex h-12 w-full items-center justify-center rounded-xl bg-primary font-headline font-bold text-on-primary shadow-md disabled:opacity-60"
       >
-        {busy
+        {closedMessage
+          ? 'Cabang sedang tutup'
+          : busy
           ? 'Memproses...'
           : !check
             ? 'Memeriksa harga...'

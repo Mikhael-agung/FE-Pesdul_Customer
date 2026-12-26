@@ -7,6 +7,7 @@ const COLOR: Record<OrderStatus, string> = {
   cooking: 'bg-orange-100 text-orange-800',
   done: 'bg-green-100 text-green-800',
   picked_up: 'bg-slate-200 text-slate-700',
+  refunded: 'bg-violet-100 text-violet-800',
   expired: 'bg-error-container text-on-error-container',
   cancelled: 'bg-surface-container-high text-on-surface-variant',
 };

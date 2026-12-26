@@ -25,9 +25,9 @@ function CartBadge() {
 }
 
 export function AppShell() {
-  useLocation();
+  const { pathname } = useLocation();
   const { visit, changeBranch } = useStore();
-  const { tableInput } = usePublicSettings();
+  const { tableInput, closedMessage } = usePublicSettings();
   // Di mode manual nomor dari QR meja tidak dipakai, jadi jangan ditampilkan seolah-olah berlaku.
   const isTableShown = visit.table?.order_type === "takeaway" || tableInput === "auto";
   const { user } = useAuth();
@@ -97,6 +97,13 @@ export function AppShell() {
       </header>
 
       <main className="animate-fade-in mx-auto w-full max-w-5xl px-4 py-4">
+        {/* Di halaman pesanan yang sudah masuk tidak ditampilkan: pesanan itu tetap diproses dan bisa dibayar. */}
+        {closedMessage && !pathname.startsWith("/orders") && (
+          <p role="status" data-testid="closed-banner" className="mb-3 flex items-center gap-2 rounded-2xl bg-error-container p-3 text-sm font-semibold text-on-error-container">
+            <span className="icon" style={{ fontSize: 20 }}>schedule</span>
+            {closedMessage}
+          </p>
+        )}
         <Outlet />
       </main>
 

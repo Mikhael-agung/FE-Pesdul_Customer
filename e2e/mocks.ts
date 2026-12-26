@@ -39,6 +39,7 @@ export async function mockBranches(page: Page, slug = 'pesdul', branches = [bran
 type Reply = { status: number; json: object };
 export type SentItem = { menu_id: number; qty: number; addon_ids?: number[] };
 type MockOptions = {
+  closed?: boolean;
   dineInFull?: boolean;
   /** Bawaan tes 'auto': nomor meja dari QR. */
   tableInput?: 'manual' | 'auto' | null;
@@ -73,6 +74,7 @@ export async function mockApi(page: Page, options: MockOptions = {}) {
   await page.route(`${API}/categories`, (route) => route.fulfill(ok([{ id: 1, name: 'Makanan' }, { id: 2, name: 'Minuman' }])));
   await page.route(`${API}/menus**`, (route) => route.fulfill(ok(options.menus ?? menus)));
   await page.route(`${API}/settings/public`, (route) => route.fulfill(ok({
+    ordering: options.closed ? { open: false, reason: 'hours', reopens: 'besok jam 08.00' } : { open: true, reason: null, reopens: null },
     dine_in_full: !!options.dineInFull,
     table_input: options.tableInput === undefined ? 'auto' : options.tableInput,
     payment_methods: options.methods ?? [

@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useCart } from '../cart/CartContext';
 import { AddonPicker } from '../components/AddonPicker';
+import { DetailHero, DetailTopBar } from '../components/DetailHero';
+import { usePublicSettings } from '../hooks/usePublicSettings';
 import { useMenus } from '../hooks/useMenus';
 import { addonsPrice, isSelectionComplete, pickAddons } from '../lib/addons';
 import { rupiah } from '../lib/format';
 
-const FALLBACK_IMAGE = '/default-menu.svg';
 const NOTE_MAX_LENGTH = 200;
 const MAX_QTY = 99;
 const TOAST_DURATION_MS = 2400;
@@ -20,6 +21,7 @@ export default function MenuDetail() {
     const { lines, add, count } = useCart();
     const menus = useMenus();
     const menu = menus.data?.find((menuItem) => menuItem.id === menuId);
+    const { closedMessage } = usePublicSettings();
 
     const [spiceChoice, setSpiceChoice] = useState<number | null>(null);
     const [selectedAddons, setSelectedAddons] = useState<number[]>([]);
@@ -29,39 +31,10 @@ export default function MenuDetail() {
 
     const goBack = () => (location.key === 'default' ? navigate('/') : navigate(-1));
 
-    const header = (
-        <header className="fixed inset-x-0 top-0 z-40 bg-surface/90 pt-[env(safe-area-inset-top)] shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl">
-            <div className="mx-auto flex h-16 max-w-xl items-center justify-between gap-2 px-4">
-                <div className="flex min-w-0 items-center gap-2">
-                    <button
-                        aria-label="Kembali"
-                        onClick={goBack}
-                        className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full text-on-surface transition-colors hover:text-primary"
-                    >
-                        <span className="icon">arrow_back</span>
-                    </button>
-                    <h1 className="truncate font-headline text-base font-bold">Detail</h1>
-                </div>
-                <Link
-                    to="/cart"
-                    aria-label="Keranjang"
-                    className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary"
-                >
-                    <span className="icon" style={{ fontSize: 18 }}>shopping_cart</span>
-                    {count > 0 && (
-                        <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-bold text-on-error">
-                            {count}
-                        </span>
-                    )}
-                </Link>
-            </div>
-        </header>
-    );
-
     const body = (content: React.ReactNode) => (
         <div className="min-h-dvh bg-surface">
-            {header}
-            <main className="mx-auto max-w-xl px-4 pb-36 pt-[calc(4rem+env(safe-area-inset-top))]">{content}</main>
+            <DetailTopBar title="Detail" count={count} onBack={goBack} solid />
+            <main className="mx-auto max-w-xl px-4 pb-36 pt-[calc(5rem+env(safe-area-inset-top))]">{content}</main>
         </div>
     );
 
@@ -108,53 +81,26 @@ export default function MenuDetail() {
         window.setTimeout(() => setShowToast(false), TOAST_DURATION_MS);
     };
 
-    return body(
-        <div className="relative flex flex-col">
-            <div className="pointer-events-none absolute -top-10 left-1/2 h-36 w-72 -translate-x-1/2 rounded-full bg-primary/10 blur-3xl" />
-
-            <div className="relative h-72 w-full overflow-hidden rounded-xl bg-surface-container shadow-md">
-                <img
-                    src={menu.image_url || FALLBACK_IMAGE}
-                    alt={menu.name}
-                    onError={(errorEvent) => {
-                        if (!errorEvent.currentTarget.src.endsWith(FALLBACK_IMAGE)) {
-                            errorEvent.currentTarget.src = FALLBACK_IMAGE;
-                        }
-                    }}
-                    className={`h-full w-full select-none object-cover ${menu.is_available ? '' : 'grayscale'}`}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-on-surface/80 via-transparent to-black/30" />
+    return (
+        <main className="mx-auto min-h-dvh max-w-xl bg-surface">
+            <DetailHero key={menu.id} name={menu.name} imageUrl={menu.image_url} available={menu.is_available} count={count} onBack={goBack}>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+                <span className="mr-auto font-headline text-2xl font-extrabold tracking-tight text-primary">{rupiah(menu.price)}</span>
                 {menu.category && (
-                    <div className="absolute bottom-3 left-4 flex items-center gap-1.5 rounded-full bg-primary-container/90 px-2.5 py-1 text-xs font-semibold text-on-primary-container shadow-sm">
-                        <span className="icon" style={{ fontSize: 14 }}>restaurant</span>
-                        {menu.category.name}
-                    </div>
+                    <span className="rounded-full bg-surface-container-high px-3 py-1 text-xs font-semibold">{menu.category.name}</span>
                 )}
-                {!menu.is_available && (
-                    <span className="absolute inset-0 flex items-center justify-center bg-inverse-surface/60 text-sm font-bold uppercase tracking-wide text-white">
-                        Habis
-                    </span>
+                {menu.is_available && menu.stock_remaining <= 5 && (
+                    <span className="rounded-full bg-error-container px-3 py-1 text-xs font-bold text-on-error-container">Sisa {menu.stock_remaining}</span>
                 )}
             </div>
-
-            <div className="mt-4 flex flex-col gap-1 wrap-anywhere">
-                <h2 className="font-headline text-[22px] font-bold leading-7">{menu.name}</h2>
-                {menu.description && <p className="text-sm leading-relaxed text-outline">{menu.description}</p>}
-                <div className="mt-1 flex items-baseline gap-2">
-                    <span className="font-headline text-[28px] font-extrabold leading-8 tracking-tight text-primary">
-                        {rupiah(menu.price)}
-                    </span>
-                    {menu.is_available && menu.stock_remaining <= 5 && (
-                        <span className="rounded-full bg-error-container px-2 py-0.5 text-[11px] font-bold text-on-error-container">
-                            Sisa {menu.stock_remaining}
-                        </span>
-                    )}
-                </div>
-            </div>
+            {menu.description && <p className="mt-3 text-[15px] leading-relaxed text-on-surface-variant wrap-anywhere">{menu.description}</p>}
+            {closedMessage && (
+                <p role="status" data-testid="closed-banner" className="mt-4 rounded-2xl bg-error-container p-3 text-sm font-semibold text-on-error-container">{closedMessage}</p>
+            )}
 
             <div className="mt-6 flex flex-col gap-6">
                 {hasSpice && (
-                    <section className="flex flex-col gap-2 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
+                    <section className="flex flex-col gap-2 rounded-2xl bg-surface-container-lowest p-4 shadow-sm">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-1">
                                 <h3 className="font-headline text-base font-bold">Level Pedas</h3>
@@ -203,7 +149,7 @@ export default function MenuDetail() {
 
                 <AddonPicker groups={addonGroups} selected={selectedAddons} onChange={setSelectedAddons} />
 
-                <section className="flex flex-col gap-1 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
+                <section className="flex flex-col gap-1 rounded-2xl bg-surface-container-lowest p-4 shadow-sm">
                     <div className="flex items-center justify-between">
                         <label htmlFor="cooking-notes" className="font-headline text-base font-bold">Catatan Khusus</label>
                         <span className="text-xs text-outline">Opsional</span>
@@ -225,7 +171,9 @@ export default function MenuDetail() {
                 </section>
             </div>
 
-            <div className="fixed inset-x-0 bottom-0 z-40 bg-surface-container-lowest/95 shadow-2xl backdrop-blur-xl">
+            </DetailHero>
+
+            <div className="fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-surface-container-lowest shadow-[0_-8px_24px_rgba(0,0,0,0.1)]">
                 <div className="mx-auto flex max-w-xl items-center gap-4 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
                     <div className="flex shrink-0 items-center rounded-full bg-surface-container-high p-1 shadow-inner">
                         <button
@@ -251,22 +199,23 @@ export default function MenuDetail() {
                     <button
                         disabled={!canAdd || !isComplete}
                         onClick={handleAdd}
-                        className="flex min-h-[52px] flex-1 items-center justify-between rounded-xl bg-primary px-4 font-headline text-base font-bold text-on-primary shadow-md transition-all active:scale-[0.98] disabled:opacity-50"
+                        className="flex min-h-13 flex-1 items-center justify-between rounded-xl bg-primary px-4 font-headline text-base font-bold text-on-primary shadow-md transition-all active:scale-[0.98] disabled:opacity-50"
                     >
-                        <span>{!menu.is_available ? 'Habis' : maxQty === 0 ? 'Stok sudah di keranjang' : 'Tambah ke Pesanan'}</span>
-                        {canAdd && <span data-testid="detail-total">{rupiah((menu.price + addonsPrice(addons)) * quantity)}</span>}
+                        {/* "ke Pesanan" hanya untuk pembaca layar: di HP kalimat penuhnya terlipat dua baris. */}
+                        <span>{!menu.is_available ? 'Habis' : maxQty === 0 ? 'Stok sudah di keranjang' : <>Tambah<span className="sr-only"> ke Pesanan</span></>}</span>
+                        {canAdd && <span data-testid="detail-total" className="whitespace-nowrap">{rupiah((menu.price + addonsPrice(addons)) * quantity)}</span>}
                     </button>
                 </div>
             </div>
 
             <div
                 role="status"
-                className={`fixed left-1/2 top-20 z-50 flex w-full max-w-[340px] -translate-x-1/2 items-center gap-3 rounded-xl bg-inverse-surface px-4 py-3 text-inverse-on-surface shadow-xl transition-all duration-300 ${showToast ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-4 opacity-0'
+                className={`fixed left-1/2 top-20 z-50 flex w-full max-w-85 -translate-x-1/2 items-center gap-3 rounded-xl bg-inverse-surface px-4 py-3 text-inverse-on-surface shadow-xl transition-all duration-300 ${showToast ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-4 opacity-0'
                     }`}
             >
                 <span className="icon text-secondary-container">check_circle</span>
                 <span className="text-sm font-semibold">Pesanan berhasil ditambahkan!</span>
             </div>
-        </div>,
+        </main>
     );
 }

@@ -46,6 +46,7 @@ type MockOptions = {
   method?: 'qris' | 'cashier';
   methods?: object[];
   menus?: object[];
+  promos?: object[];
   validate?: (items: SentItem[]) => Reply | Promise<Reply>;
   orderError?: Reply;
 };
@@ -73,6 +74,7 @@ export async function mockApi(page: Page, options: MockOptions = {}) {
   await page.route(`${API}/auth/me`, (route) => route.fulfill(ok({ id: 1, name: 'Agung', identifier: 'a@a.com' })));
   await page.route(`${API}/categories`, (route) => route.fulfill(ok([{ id: 1, name: 'Makanan' }, { id: 2, name: 'Minuman' }])));
   await page.route(`${API}/menus**`, (route) => route.fulfill(ok(options.menus ?? menus)));
+  await page.route(`${API}/promos`, (route) => route.fulfill(ok(options.promos ?? [])));
   await page.route(`${API}/settings/public`, (route) => route.fulfill(ok({
     ordering: options.closed ? { open: false, reason: 'hours', reopens: 'besok jam 08.00' } : { open: true, reason: null, reopens: null },
     dine_in_full: !!options.dineInFull,

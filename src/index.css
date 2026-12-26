@@ -59,6 +59,7 @@ body {
   font-family: "Material Symbols Outlined";
   font-size: 20px;
   line-height: 1;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -68,5 +69,44 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Foto detail menu digerakkan langsung oleh posisi gulir, tanpa JavaScript, jadi tidak tertinggal dari jari. */
+@supports (animation-timeline: view()) {
+  .detail-hero {
+    view-timeline-name: --detail-hero;
+  }
+  .detail-photo,
+  .detail-shade,
+  .detail-blur {
+    animation-name: detail-photo;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --detail-hero;
+    animation-range: exit-crossing 0% exit-crossing 100%;
+  }
+  .detail-shade {
+    animation-name: detail-shade;
+  }
+  .detail-blur {
+    animation-name: detail-blur;
+  }
+}
+
+@keyframes detail-photo {
+  to { transform: translate3d(0, 45%, 0) scale(1.12); }
+}
+@keyframes detail-shade {
+  to { opacity: 0.45; }
+}
+/* Sudah buram penuh sebelum fotonya tertutup lembar isi. */
+@keyframes detail-blur {
+  55%, to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-photo {
+    animation-name: none !important;
   }
 }

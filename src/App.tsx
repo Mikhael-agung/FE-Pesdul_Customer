@@ -44,8 +44,9 @@ export default function App() {
           <Route path="/orders" element={<Orders />} />
           <Route path="/orders/:code" element={<OrderDetail />} />
           <Route path="/orders/:code/pay" element={<Pay />} />
-          <Route path="/menu/:id" element={<MenuDetail />} />
         </Route>
+        {/* Di luar AppShell: fotonya selebar layar dan punya header sendiri. */}
+        <Route path="/menu/:id" element={<MenuDetail />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

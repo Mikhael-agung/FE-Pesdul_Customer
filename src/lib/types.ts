@@ -29,6 +29,9 @@ export type Menu = {
     addon_groups?: AddonGroup[];
 };
 
+/** Hanya info: tidak mengubah harga. */
+export type Promo = { id: number; title: string; image_url: string; menu_id: number | null };
+
 export type CartItemInput = {
     menu_id: number;
     qty: number;
